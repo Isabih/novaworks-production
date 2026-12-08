@@ -84,7 +84,7 @@ function HomePage() {
     queryFn: async () => {
       const r = await fetch("/api/public/property-categories?bundle=home");
       if (!r.ok) throw new Error(`public home bundle ${r.status}`);
-      return r.json() as Promise<{ home: any; featured: FeaturedProperty[]; pod: any | null; stats?: {properties:number;available_units:number;customers:number;locations:number}|null }>;
+      return r.json() as Promise<{ home: any; featured: FeaturedProperty[]; pod: any | null; stats?: {properties:number;available_units:number;customers:number;locations:number;illustrative?:boolean}|null }>;
     },
     staleTime: 60_000,
     initialData: () => {
@@ -241,7 +241,7 @@ function HomePage() {
                 <button onClick={()=>setStoryActive(v=>!v)} className="inline-flex items-center gap-2 border border-white/30 text-white hover:bg-white/10 h-12 px-6 rounded-md text-sm backdrop-blur-sm transition-colors">{storyActive?<><Pause className="w-4 h-4 fill-current"/>Stop Video</>:<><Play className="w-4 h-4 fill-current"/>Watch Story</>}</button>
               </div>
               <div className={`mt-10 pt-7 border-t border-white/10 flex flex-wrap items-center gap-x-8 gap-y-4 transition-all duration-700 delay-400 ${loaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
-                {[{n:stats?.properties??"—",l:"Properties Listed"},{n:stats?.available_units??"—",l:"Available Units"},{n:stats?.customers??"—",l:"Registered Customers"}].map((x,idx)=><div key={x.l} className="flex items-center gap-8">{idx>0&&<div className="hidden sm:block h-12 w-px bg-white/10"/>}<div><p className="font-display text-3xl font-bold text-white leading-none">{x.n}</p><p className="mt-1 text-[10px] uppercase tracking-[.18em] text-white/45">{x.l}</p></div></div>)}
+                {[{n:stats?.properties??"—",l:stats?.illustrative?"Illustrative properties":"Properties Listed"},{n:stats?.available_units??"—",l:stats?.illustrative?"Illustrative units":"Available Units"},{n:stats?.customers??"—",l:stats?.illustrative?"Illustrative customers":"Registered Customers"}].map((x,idx)=><div key={x.l} className="flex items-center gap-8">{idx>0&&<div className="hidden sm:block h-12 w-px bg-white/10"/>}<div><p className="font-display text-3xl font-bold text-white leading-none">{x.n}</p><p className="mt-1 text-[10px] uppercase tracking-[.18em] text-white/45">{x.l}</p></div></div>)}
               </div>
             </div>
 
@@ -404,9 +404,9 @@ function HomePage() {
             </p>
             <div className="mt-10 grid sm:grid-cols-3 gap-6">
               {[
-                { n: stats?.properties ?? "—", l: "Properties Listed" },
-                { n: stats?.customers ?? "—", l: "Registered Customers" },
-                { n: stats?.available_units ?? "—", l: "Available Units" },
+                { n: stats?.properties ?? "—", l: stats?.illustrative?"Illustrative properties":"Properties Listed" },
+                { n: stats?.customers ?? "—", l: stats?.illustrative?"Illustrative customers":"Registered Customers" },
+                { n: stats?.available_units ?? "—", l: stats?.illustrative?"Illustrative units":"Available Units" },
               ].map((s) => (
                 <div key={s.l}>
                   <div className="font-display text-4xl text-white">{s.n}</div>
@@ -594,9 +594,9 @@ function HomePage() {
       <section className="py-20 bg-noir-deep text-white">
         <div className="container-luxe grid md:grid-cols-4 gap-10 text-center">
           {[
-            { i: Building2, n: stats?.properties ?? "—", l: "Properties Listed" },
-            { i: Users, n: stats?.customers ?? "—", l: "Registered Customers" },
-            { i: Award, n: stats?.available_units ?? "—", l: "Available Units" },
+            { i: Building2, n: stats?.properties ?? "—", l: stats?.illustrative?"Illustrative properties":"Properties Listed" },
+            { i: Users, n: stats?.customers ?? "—", l: stats?.illustrative?"Illustrative customers":"Registered Customers" },
+            { i: Award, n: stats?.available_units ?? "—", l: stats?.illustrative?"Illustrative units":"Available Units" },
             { i: Globe, n: stats?.locations ?? "—", l: "Districts Listed" },
           ].map((s) => (
             <div key={s.l}>
