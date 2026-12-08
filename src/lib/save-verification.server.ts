@@ -26,13 +26,16 @@ export const requestSaveVerification=createServerFn({method:"POST"}).middleware(
    if(!user?.email)throw new Error("Verified account email is required");
    const id=uuid(),code=makeOtp(),digest=await payloadHash(data.action,data.payload);
    await withTransaction(async conn=>{
-     const [recent]:any=await conn.execute(`SELECT id FROM save_verification_challenges WHERE user_id=? AND action_key=? AND created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 45 SECOND) LIMIT 1 FOR UPDATE`,[context.userId,data.action]);
+     await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[context.userId]);
+     const [limits]:any=await conn.execute(`SELECT COUNT(*) AS daily, COALESCE(SUM(created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 HOUR)),0) AS hourly, COALESCE(SUM(created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 45 SECOND)),0) AS recent FROM save_verification_challenges WHERE user_id=? AND created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY)`,[context.userId]);
+     if(Number(limits[0].daily)>=20||Number(limits[0].hourly)>=5)throw new Error('Verification request limit reached. Try again later.');
+     const recent=Number(limits[0].recent)?[1]:[];
      if(recent.length)throw new Error("Please wait 45 seconds before requesting another code");
      await conn.execute(`INSERT INTO save_verification_challenges(id,user_id,action_key,payload_hash,otp_hash,expires_at)
        VALUES(?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE))`,[id,context.userId,data.action,digest,await hmac(id+":"+code)]);
    });
    try{await sendMail(user.email,"NOVAWORKS — confirm changes",`<p>Your one-time verification code is <strong>${code}</strong>.</p><p>It expires in 5 minutes. Only enter it for a change you initiated.</p>`);}
-   catch(error){await queryRows<any>("DELETE FROM save_verification_challenges WHERE id=? AND user_id=?",[id,context.userId]);throw error;}
+   catch(error){await queryRows<any>("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",[id,context.userId]);throw error;}
    return {challenge_id:id,expires_in_seconds:300,verified:false};
  });
 export async function consumeSaveVerification(conn:PoolConnection,userId:string,action:string,payload:any,challengeId:string,code:string,sessionToken:string){
@@ -47,7 +50,9 @@ export async function consumeSaveVerification(conn:PoolConnection,userId:string,
    throw new Error("Verification expired or changes differ. Request a new code.");
  const expected=Buffer.from(r.otp_hash,"hex"),provided=Buffer.from(await hmac(r.id+":"+code),"hex");
  if(expected.length!==provided.length||!(await import("node:crypto")).timingSafeEqual(expected,provided)){
-   // Preserve failed-attempt counter even if the calling save transaction rolls back.
+   // No business mutation may precede this check. Persist the counter before rejecting.
+   await conn.execute("UPDATE save_verification_challenges SET attempts=attempts+1 WHERE id=?",[r.id]);
+   await conn.commit();
    throw new Error("Incorrect verification code");
  }
  await conn.execute("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP(),otp_hash=REPEAT('0',64) WHERE id=? AND consumed_at IS NULL",[r.id]);
