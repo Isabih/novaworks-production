@@ -9,6 +9,7 @@ import { getAppSettings, updateAppSettings } from "@/lib/app-settings.functions"
 import { sendCustomEmail } from "@/lib/email.functions";
 import { sendSmsTest } from "@/lib/sms.functions";
 import { toast } from "sonner";
+import { SaveVerificationModal } from "@/components/auth/SaveVerificationModal";
 
 export const Route = createFileRoute("/_authenticated/dashboard/it/settings")({
   head: () => ({ meta: [{ title: "Email Settings — NOVAWORKS" }] }),
@@ -50,6 +51,7 @@ function ITSettings() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<{payload: Omit<typeof form,"reply_to"> & {reply_to:string|null}; challengeId:string}|null>(null);
   const [testTo, setTestTo] = useState("");
   const [sendingTest, setSendingTest] = useState(false);
   const [smsTo, setSmsTo] = useState("");
@@ -86,13 +88,13 @@ function ITSettings() {
   }, [get]);
 
   const submit = async () => {
+    if(saving || pending || loading) return;
     setSaving(true);
     try {
       const payload={...form,reply_to:form.reply_to||null};
       const challenge=await requestOtp({data:{action:"APP_SETTINGS_UPDATE",payload}});
-      const code=challenge.verified?"":window.prompt("A six-digit code was sent to your account email. Enter it to authorize these exact settings changes:");
-      if(!challenge.verified&&!code){toast.message("Save cancelled — no changes applied");return;}
-      await save({data:{...payload,verification:{challenge_id:challenge.challenge_id,code:(code??"").trim()}}});
+      if(!challenge.verified){setPending({payload,challengeId:challenge.challenge_id});return;}
+      await save({data:{...payload,verification:{challenge_id:challenge.challenge_id,code:""}}});
       toast.success("Email settings saved");
     } catch (e: any) { toast.error(e.message ?? "Failed to save"); }
     finally { setSaving(false); }
@@ -216,6 +218,7 @@ function ITSettings() {
           </div>
         </div>
       )}
+      {pending && <SaveVerificationModal title="Verify settings changes" onClose={()=>setPending(null)} onVerify={async code=>{await save({data:{...pending.payload,verification:{challenge_id:pending.challengeId,code}}});setPending(null);toast.success("Email settings saved");}} onResend={async()=>{const challenge=await requestOtp({data:{action:"APP_SETTINGS_UPDATE",payload:pending.payload}});if(challenge.verified){await save({data:{...pending.payload,verification:{challenge_id:"",code:""}}});setPending(null);toast.success("Email settings saved");return;}setPending({...pending,challengeId:challenge.challenge_id});}} />}
     </DashboardShell>
   );
 }
