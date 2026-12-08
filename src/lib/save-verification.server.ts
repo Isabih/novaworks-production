@@ -13,7 +13,7 @@ export const requestSaveVerification=createServerFn({method:"POST"}).middleware(
  .handler(async({data,context})=>{
    if(!permitted.has(data.action))throw new Error("Unsupported save action");
    if(!context.roles.some((r:string)=>["it","admin","receptionist","agent"].includes(r)))throw new Error("Not authorized to request this save");
-   if(context.roles.includes("it"))return {challenge_id:"",expires_in_seconds:0,verified:true};
+   // Temporary regression testing: IT also requires save verification.
    if(!context.token)throw new Error("Unauthorized");
    const {queryRows}=await import("./mysql.server");
    const grantKey=await hash(context.token ?? "");
@@ -45,7 +45,7 @@ export async function consumeSaveVerification(conn:PoolConnection,userId:string,
  if(!sessionToken)throw new Error("Unauthorized");
  const [sessions]:any=await conn.execute("SELECT s.expires_at, EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=s.user_id AND r.role=\'it\') AS is_it FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP() AND u.active=1",[sessionToken,userId]);
  if(!sessions.length)throw new Error("Unauthorized");
- if(Number(sessions[0].is_it)===1)return;
+ // Temporary regression testing: no IT bypass.
  const sessionHash=await hash(sessionToken);
  const [grants]:any=await conn.execute("SELECT 1 FROM save_verification_grants WHERE user_id=? AND session_hash=? AND expires_at>UTC_TIMESTAMP() LIMIT 1",[userId,sessionHash]);
  if(grants.length)return;
