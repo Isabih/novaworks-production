@@ -293,3 +293,18 @@
 .nw-auth-luxe-card { background: linear-gradient(145deg,rgba(34,46,57,.62),rgba(24,30,39,.48)); backdrop-filter: blur(22px) saturate(125%); -webkit-backdrop-filter: blur(22px) saturate(125%); }
 .nw-auth-luxe-card input:focus-visible { outline: none; }
 @media (prefers-reduced-motion:reduce) { .nw-auth-luxe-card *, .nw-auth-hero .animate-pulse { animation: none !important; } }
+
+/* Black and gold glass refinement. Keep legacy light data surfaces readable. */
+.nw-management { background: radial-gradient(ellipse at 12% 8%,#a27a38 0%,transparent 48%),radial-gradient(ellipse at 94% 70%,#8c682c 0%,transparent 50%),linear-gradient(135deg,#08090b,#24211b 60%,#08090b); background-attachment:fixed; --card:rgba(255,249,235,.86); }
+.nw-management-sidebar { background:linear-gradient(160deg,rgba(8,9,11,.88),rgba(27,22,15,.76)); border-right:1px solid rgba(212,175,55,.35); backdrop-filter:blur(18px); }
+.nw-management-header { background:rgba(12,12,13,.82); color:#f2d58b; border-color:rgba(212,175,55,.25); }
+.nw-management-header input { color:#191b20; }
+.nw-management-title,.nw-management .nw-glass-panel,.nw-management main :is(section,div,article).bg-white { background-color:rgba(255,249,235,.83); border-color:rgba(242,213,139,.72); box-shadow:0 12px 36px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.45); }
+.nw-management-title { background:linear-gradient(110deg,rgba(255,244,216,.88),rgba(255,249,235,.74)); backdrop-filter:blur(14px); }
+.nw-management main thead { background-color:rgba(212,175,55,.18); }
+.nw-management main :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=file]) { background-color:rgba(255,255,255,.85); }
+.nw-auth-luxe-card { background:linear-gradient(145deg,rgba(8,9,11,.66),rgba(20,16,10,.46)); border-color:rgba(242,213,139,.55); backdrop-filter:blur(16px) saturate(125%); -webkit-backdrop-filter:blur(16px) saturate(125%); }
+.nw-auth-luxe-card:focus-within { box-shadow:0 28px 90px -30px #000,0 0 0 1px rgba(212,175,55,.3); }
+.nw-auth-luxe-card button:focus-visible,.nw-auth-luxe-card a:focus-visible { outline:2px solid #f2d58b; outline-offset:3px; }
+.nw-auth-hero .nw-auth-editorial { text-shadow:0 2px 20px rgba(0,0,0,.6); }
+@media(prefers-reduced-motion:reduce){.nw-auth-luxe-card .btn-luxury,.nw-auth-luxe-card .btn-luxury::before{transition:none;transform:none;}}
