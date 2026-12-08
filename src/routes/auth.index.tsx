@@ -175,15 +175,15 @@ function AuthPage() {
   };
 
   const formCard = (
-    <div className="w-full max-w-md rounded-3xl border border-white/35 bg-[#182331]/45 backdrop-blur-xl p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
-      <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS · Version 1.2.3 Enhanced</span><h1 className="font-display text-3xl">{mode==="signin"?"Welcome back":"Create your account"}</h1>
+    <div className="nw-auth-luxe-card w-full max-w-[470px] rounded-3xl border border-white/40 p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
+      <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS · Private access</span><h1 className="font-display text-3xl">{mode==="signin"?"Welcome to your next address":"Begin your property journey"}</h1>
       <p className="mt-2 text-sm text-white/65">{mode==="signin"?"Sign in to manage your properties, bookings and saved listings.":"Join NOVAWORKS to save listings, schedule visits, and manage your property journey."}</p>
       {error&&<div role="alert" className="mt-5 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-sm text-rose-100">{error}</div>}
       {mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
-        <Field label="Email address"><InputWithIcon icon={<Mail className="h-4 w-4"/>}><input type="email" required autoComplete="email" value={siEmail} onChange={e=>setSiEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/40"/></InputWithIcon></Field>
+        <Field label="Email address"><InputWithIcon icon={<Mail className="h-4 w-4"/>}><input type="email" required autoComplete="email" value={siEmail} onChange={e=>setSiEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/></InputWithIcon></Field>
         <Field label="Password" right={<Link to="/auth/password-reset" className="text-xs font-medium text-gold hover:underline">Forgot password?</Link>}><InputWithIcon icon={<Lock className="h-4 w-4"/>}><input type={showPassword?"text":"password"} required autoComplete="current-password" value={siPassword} onChange={e=>setSiPassword(e.target.value)} placeholder="Enter your password" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/40"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} onClick={()=>setShowPassword(v=>!v)} className="text-white/50 hover:text-white">{showPassword?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button></InputWithIcon></Field>
         <label className="flex items-center gap-2 text-sm text-white/70"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} className="accent-[color:var(--color-gold)]"/>Remember me for 30 days</label>
-        <button disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-soft to-gold px-5 py-3.5 text-sm font-semibold uppercase tracking-[.12em] text-noir-deep disabled:opacity-60">{submitting?"Signing in…":<>Sign in <ArrowRight className="h-4 w-4"/></>}</button>
+        <button disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 btn-luxury rounded-xl bg-gradient-to-r from-gold-soft to-gold px-5 py-3.5 text-sm font-semibold uppercase tracking-[.12em] text-noir-deep disabled:opacity-60">{submitting?"Signing in…":<>Sign in <ArrowRight className="h-4 w-4"/></>}</button>
       </form>:<form onSubmit={handleSignUp} className="mt-7 space-y-4">
         <Field label="Full name"><InputWithIcon icon={<UserIcon className="h-4 w-4"/>}><input required autoComplete="name" value={suName} onChange={e=>setSuName(e.target.value)} placeholder="Your full name" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/40"/></InputWithIcon></Field>
         <Field label="Email address"><InputWithIcon icon={<Mail className="h-4 w-4"/>}><input required type="email" autoComplete="email" value={suEmail} onChange={e=>setSuEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/40"/></InputWithIcon></Field>
@@ -192,17 +192,15 @@ function AuthPage() {
         <button disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-soft to-gold px-5 py-3.5 text-sm font-semibold uppercase tracking-[.12em] text-noir-deep disabled:opacity-60">{submitting?"Creating account…":<>Create account <ArrowRight className="h-4 w-4"/></>}</button>
         <p className="text-xs text-white/50">By creating an account you agree to our terms and privacy policy. A six-digit code will be emailed to verify your address.</p>
       </form>}
-      <div className="my-6 flex items-center gap-3"><div className="h-px flex-1 bg-white/15"/><span className="text-[10px] uppercase tracking-[.2em] text-white/40">Or continue with</span><div className="h-px flex-1 bg-white/15"/></div>
-      <div className="grid grid-cols-2 gap-3"><button type="button" disabled title="Google sign-in is not enabled" className="glass flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm text-white/40"><GoogleIcon/>Google</button><button type="button" disabled title="Apple sign-in is not enabled" className="glass rounded-full px-4 py-2.5 text-sm text-white/40">Apple</button></div>
       <p className="mt-6 text-center text-sm text-white/60">{mode==="signin"?<>Don't have an account? <button type="button" onClick={()=>{setError(null);setMode("signup")}} className="font-medium text-gold hover:underline">Create account</button></>:<>Already have an account? <button type="button" onClick={()=>{setError(null);setMode("signin")}} className="font-medium text-gold hover:underline">Sign in</button></>}</p>
     </div>
   );
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-noir-deep">
+    <div className="nw-auth-hero relative min-h-screen w-full overflow-hidden bg-noir-deep">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#32281f] via-[#101923] to-[#080b12]" />
       {heroReady && <div className={`absolute inset-0 transition-opacity duration-700 ${heroMediaLoaded ? "opacity-100" : "opacity-0"}`}><AuthHeroMedia video={heroVideo} image={heroImage || DEFAULT_HERO_IMAGE} onReady={() => setHeroMediaLoaded(true)}/></div>}
-      <div className="pointer-events-none absolute inset-0 bg-noir-deep/45"/>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-noir-deep/85 via-noir-deep/45 to-noir-deep/30"/>
+      <div className="pointer-events-none absolute inset-0 bg-noir-deep/20"/>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-noir-deep/75 via-noir-deep/25 to-noir-deep/15"/>
       <header className="relative z-20 flex items-center justify-between gap-4 px-6 py-6 sm:px-10 lg:px-16">
         <Link to="/" className="inline-flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold text-noir-deep"><Home className="h-5 w-5"/></span><span className="leading-tight text-white"><span className="block font-display text-xl tracking-wide">NOVAWORKS</span><span className="block max-w-[240px] text-[9px] uppercase tracking-[.2em] text-white/55">Where Prime Property Meets Peace of Mind</span></span></Link>
         <Link to="/" className="glass hidden sm:inline-flex rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[.15em] text-white hover:bg-white/15">Back to site</Link>
@@ -268,7 +266,7 @@ function Field({ label, right, children }: { label: string; right?: React.ReactN
 function InputWithIcon({ icon, children, tone = "normal" }: { icon: React.ReactNode; children: React.ReactNode; tone?: "normal" | "danger" | "success" }) {
   const border = tone === "danger" ? "border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-200" : tone === "success" ? "border-emerald-400 focus-within:border-emerald-500 focus-within:ring-emerald-200" : "border-white/35 focus-within:border-gold focus-within:ring-gold/20";
   return (
-    <div className={`flex items-center gap-2 rounded-xl border bg-black/35 px-4 py-3 focus-within:ring-2 transition ${border}`}>
+    <div className={`flex items-center gap-2 rounded-xl border bg-white/10 px-4 py-3 focus-within:ring-2 transition ${border}`}>
       <span className="text-white/45">{icon}</span>
       {children}
     </div>
