@@ -9,8 +9,10 @@ export const updateAppSettings=createServerFn({method:"POST"}).middleware([requi
 .validator((d:any)=>d).handler(async({data,context})=>{
  if(!context.roles.includes("it"))throw new Error("Only IT can change system communication settings");
  const {verification,...payload}=data;
+ if(payload.stats_mode!==undefined && !["real","manual","automatic"].includes(payload.stats_mode)) throw new Error("Invalid statistics mode");
+ for(const k of ["stats_properties","stats_units","stats_customers"]) if(payload[k]!==undefined && (!Number.isInteger(payload[k])||payload[k]<30||payload[k]>70)) throw new Error("Demonstration values must be integers from 30 to 70");
  if(!verification)throw new Error("Email verification required before saving");
- const allowed=["sender_name","from_email","reply_to","signature","brand_color","site_url","sr_confirm_subject","sr_confirm_body","sr_urgent_label","sr_normal_label","sr_reply_subject","sms_enabled","sms_mode"];
+ const allowed=["sender_name","from_email","reply_to","signature","brand_color","site_url","sr_confirm_subject","sr_confirm_body","sr_urgent_label","sr_normal_label","sr_reply_subject","sms_enabled","sms_mode","stats_mode","stats_properties","stats_units","stats_customers"];
  const keys=Object.keys(payload).filter(k=>allowed.includes(k));
  if(!keys.length)throw new Error("No valid changes supplied");
  await withTransaction(async conn=>{
