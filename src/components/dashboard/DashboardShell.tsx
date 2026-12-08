@@ -115,7 +115,7 @@ export function DashboardShell({
                       to={item.to}
                       onClick={() => setOpen(false)}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition ${
-                        active ? "bg-gold text-noir-deep font-medium" : "text-white/70 hover:bg-white/5 hover:text-white"
+                        active ? "gradient-gold text-noir-deep font-medium shadow-sm ring-1 ring-gold/50" : "text-white/70 hover:bg-white/5 hover:text-white"
                       }`}
                     >
                       <Icon className="h-4 w-4" /> {item.label}
@@ -143,10 +143,10 @@ export function DashboardShell({
           <div className="flex items-center gap-3 px-4 sm:px-8 py-4">
             <button onClick={() => setOpen((v) => !v)} className="lg:hidden p-2 -ml-2"><Menu className="h-5 w-5" /></button>
             <div className="flex-1 max-w-md relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-noir/40" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gold-dark" />
               <input placeholder="Search..." className="w-full rounded-lg bg-white border border-noir/10 pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-gold/50" />
             </div>
-            <Link to="/dashboard/notifications" className="relative p-2 rounded-md hover:bg-noir/5"><Bell className={`h-4 w-4 ${unreadCount?"text-gold-dark":""}`} />{unreadCount>0&&<><span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-gold animate-pulse"/><span className="sr-only">{unreadCount} unread notifications</span></>}</Link>
+            <Link to="/dashboard/notifications" className="relative p-2 rounded-md text-gold hover:bg-white/10"><Bell className={`h-4 w-4 ${unreadCount?"text-gold-dark":""}`} />{unreadCount>0&&<><span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-gold animate-pulse"/><span className="sr-only">{unreadCount} unread notifications</span></>}</Link>
           </div>
         </header>
 
