@@ -42,8 +42,6 @@ function AuthPage() {
   const [remember, setRemember] = useState(false);
   const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
   const [heroImage, setHeroImage] = useState<string>("");
-  const [heroReady, setHeroReady] = useState(false);
-  const [heroMediaLoaded, setHeroMediaLoaded] = useState(false);
   const [heroVideo, setHeroVideo] = useState<string>("");
   const phrases = ["Find your perfect address.", "Discover exceptional living.", "Make every move count.", "Welcome to NOVAWORKS."];
   const [typedText, setTypedText] = useState("");
@@ -96,7 +94,6 @@ function AuthPage() {
       if (!active) return;
       setHeroImage(typeof home?.auth_hero_image_url === "string" ? home.auth_hero_image_url : "");
       setHeroVideo(typeof home?.auth_hero_video_url === "string" ? home.auth_hero_video_url : "");
-      setHeroReady(true);
     };
     try {
       const cached = sessionStorage.getItem(cacheKey);
@@ -114,10 +111,9 @@ function AuthPage() {
         try { sessionStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), home })); } catch {}
         apply(home);
       })
-      .catch(() => { if (active) setHeroReady(true); });
+      .catch(() => {});
     return () => { active = false; };
   }, []);
-  useEffect(() => { setHeroMediaLoaded(false); }, [heroImage, heroVideo]);
 
   // Sign-in fields
   const [siEmail, setSiEmail] = useState("");
@@ -175,8 +171,8 @@ function AuthPage() {
   };
 
   const formCard = (
-    <div className="nw-auth-luxe-card w-full max-w-[480px] rounded-3xl border border-white/40 p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
-      <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS / Client portal</span><h1 className="font-display text-4xl leading-tight">{mode==="signin"?"Welcome back":"Create your account"}</h1>
+    <div className="nw-auth-luxe-card w-full max-w-[480px] rounded-3xl p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
+      <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS / Account access</span><h1 className="font-display text-4xl leading-tight">{mode==="signin"?"Welcome back":"Create your account"}</h1>
       <p className="mt-2 text-sm text-white/85">{mode==="signin"?"Sign in to manage your properties, bookings and saved listings.":"Join NOVAWORKS to save listings, schedule visits, and manage your property journey."}</p>
       {error&&<div role="alert" className="mt-5 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-sm text-rose-100">{error}</div>}
       {mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
@@ -198,22 +194,22 @@ function AuthPage() {
   return (
     <div className="nw-auth-hero relative min-h-screen w-full overflow-hidden bg-noir-deep">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#392a14] via-[#17140f] to-[#08090b]" />
-      {heroReady && <div className={`absolute inset-0 transition-opacity duration-700 ${heroMediaLoaded ? "opacity-100" : "opacity-0"}`}><AuthHeroMedia video={heroVideo} image={heroImage || DEFAULT_HERO_IMAGE} onReady={() => setHeroMediaLoaded(true)}/></div>}
+      <div className="absolute inset-0"><img src={DEFAULT_HERO_IMAGE} alt="" loading="eager" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover"/>{(heroImage || heroVideo) && <AuthHeroMedia key={heroImage + heroVideo} video={heroVideo} image={heroImage || DEFAULT_HERO_IMAGE} onReady={() => {}}/>}</div>
       <div className="pointer-events-none absolute inset-0 bg-noir-deep/20"/>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-noir-deep/80 via-noir-deep/25 to-noir-deep/10"/>
       <header className="relative z-20 flex items-center justify-between gap-4 px-6 py-6 sm:px-10 lg:px-16">
         <Link to="/" className="inline-flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold text-noir-deep"><Home className="h-5 w-5"/></span><span className="leading-tight text-white"><span className="block font-display text-xl tracking-wide">NOVAWORKS</span><span className="block max-w-[240px] text-[9px] uppercase tracking-[.2em] text-white/55">Where Prime Property Meets Peace of Mind</span></span></Link>
         <Link to="/" className="glass inline-flex rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[.15em] text-white hover:bg-white/15">Back to site</Link>
       </header>
-      <main className="relative z-10 mx-auto grid max-w-[1400px] items-center gap-12 px-6 pb-16 pt-4 sm:px-10 lg:grid-cols-2 lg:px-16 lg:pt-10">
-        <div className="nw-auth-editorial hidden lg:block text-white">
+      <main className="nw-auth-split relative z-10 mx-auto grid max-w-[1120px] items-stretch lg:grid-cols-[1.05fr_1fr]">
+        <div className="nw-auth-editorial hidden lg:flex flex-col justify-center text-white">
           <span className="glass inline-flex rounded-full px-4 py-2 text-[10px] font-semibold uppercase tracking-[.22em] text-gold">NOVAWORKS · REAL ESTATE</span>
-          <h2 className="mt-7 font-display text-5xl leading-[1.05] xl:text-6xl">Exceptional properties. <span className="gold-text">Extraordinary living.</span></h2>
+          <h2 className="mt-7 font-display text-4xl leading-[1.05] xl:text-5xl">Exceptional properties. <span className="gold-text">Extraordinary living.</span></h2>
           <div className="mt-5 min-h-[3.5rem] font-display text-2xl text-white/95" aria-label={phrases[phraseIndex]}><span>{typedText}</span><span aria-hidden="true" className="ml-0.5 inline-block h-6 w-[2px] translate-y-1 bg-gold animate-pulse"/></div>
           <p className="mt-6 max-w-md leading-relaxed text-white/70">Explore exceptional properties, manage your bookings and follow your property journey with NOVAWORKS — Kigali's premium real-estate platform.</p>
           <div className="mt-10 flex flex-wrap gap-7 text-sm text-white/70"><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold"/>Property discovery</span><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold"/>Secure account access</span></div>
         </div>
-        <div className="flex justify-center lg:justify-end">{formCard}</div>
+        <div className="nw-auth-form-side flex items-center justify-center">{formCard}</div>
       </main>
       {idleSeconds <= 5 && !authBusy && <div role="status" aria-live="polite" className="fixed bottom-5 left-1/2 z-50 w-[min(90vw,340px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-gold/40 bg-[#101923]/90 p-4 text-center text-white shadow-2xl backdrop-blur-xl">
         <div className="text-xs uppercase tracking-[.16em] text-gold">Returning home in</div>
