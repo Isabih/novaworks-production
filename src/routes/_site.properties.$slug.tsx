@@ -126,7 +126,8 @@ function PropertyDetail() {
             widths={[640,960,1280,1600,2000]}
             sizes="100vw"
             containerClassName="absolute inset-0"
-            className="h-full w-full object-cover"
+            fit="contain"
+            className="h-full w-full object-contain bg-noir-deep"
           />
           <div className="absolute inset-0 bg-noir-deep/42" />
           <div className="absolute inset-0 bg-gradient-to-t from-noir-deep/95 via-noir-deep/20 to-noir-deep/50" />
@@ -212,7 +213,7 @@ function PropertyDetail() {
                     width={700}
                     height={525}
                     containerClassName="absolute inset-0"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    fit="contain" className="h-full w-full object-contain"
                   />
                   {i === heroSide.length - 1 && extraCount > 0 && (
                     <span className="absolute inset-0 flex items-center justify-center bg-noir-deep/60 text-sm text-white">
@@ -280,7 +281,7 @@ function PropertyDetail() {
                         tabIndex={0}
                         className="relative aspect-[4/3] rounded-xl overflow-hidden group cursor-zoom-in"
                       >
-                        <ProgressiveImage src={g.src} alt={g.label ?? ROOM_META[g.room].label} width={700} height={525} widths={[320,480,700,1000]} sizes="(min-width:768px) 33vw, 50vw" containerClassName="absolute inset-0" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <ProgressiveImage src={g.src} alt={g.label ?? ROOM_META[g.room].label} width={700} height={525} widths={[320,480,700,1000]} sizes="(min-width:768px) 33vw, 50vw" containerClassName="absolute inset-0" fit="contain" className="w-full h-full object-contain" />
                         <figcaption className="absolute bottom-2 left-2 text-[10px] uppercase tracking-wider text-white bg-noir-deep/70 px-2 py-1 rounded">
                           {ROOM_META[g.room].label}
                         </figcaption>
@@ -328,7 +329,7 @@ function PropertyDetail() {
             {(p as any).apartments?.length > 0 && (
               <Section title="Available Units">
                 <p className="text-sm text-muted-foreground mb-4">Select the exact apartment, office or studio you want. Only currently available units are shown.</p>
-                <div className="grid sm:grid-cols-2 gap-4">{(p as any).apartments.map((a:any)=>{let unitImgs:any[]=[];try{unitImgs=typeof a.images_json==='string'?JSON.parse(a.images_json):a.images_json||[]}catch{};const unitCover=unitImgs?.find((x:any)=>x.is_cover)?.url||unitImgs?.[0]?.url;return <div key={a.id} className="rounded-2xl border border-border overflow-hidden bg-card"><div className="aspect-[16/9] bg-muted overflow-hidden">{unitCover?<img src={unitCover} alt={`${a.code} at ${p.title}`} className="w-full h-full object-cover"/>:<div className="h-full grid place-items-center text-sm text-muted-foreground">Apartment images coming soon — schedule a visit</div>}</div><div className="p-4"><div className="flex justify-between gap-3"><div><b>{a.name||a.code}</b><div className="text-xs text-muted-foreground">{String(a.unit_type||'apartment').toUpperCase()} {a.code}{a.floor!=null?` · Floor ${a.floor}`:''} · inside ${p.title}</div></div><span className="text-[11px] text-emerald-700">AVAILABLE</span></div><div className="mt-2 text-sm">{a.bedrooms??'—'} beds · {a.bathrooms??'—'} baths{a.area_sqm?` · ${a.area_sqm} sqm`:''}</div><div className="mt-3"><button type="button" onClick={()=>{setVisitApartmentId(a.id);setTimeout(()=>document.getElementById("schedule-visit")?.scrollIntoView({behavior:"smooth",block:"center"}),20)}} className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-gold-soft to-gold px-4 py-2 text-sm font-medium text-noir-deep"><CalendarCheck className="h-4 w-4"/>Schedule a Visit</button></div></div></div>})}</div>
+                <div className="grid sm:grid-cols-2 gap-4">{(p as any).apartments.map((a:any)=>{let unitImgs:any[]=[];try{unitImgs=typeof a.images_json==='string'?JSON.parse(a.images_json):a.images_json||[]}catch{};const unitCover=unitImgs?.find((x:any)=>x.is_cover)?.url||unitImgs?.[0]?.url;return <div key={a.id} className="rounded-2xl border border-border overflow-hidden bg-card"><div className="aspect-[16/9] bg-muted overflow-hidden">{unitCover?<img src={unitCover} alt={`${a.code} at ${p.title}`} className="w-full h-full object-contain"/>:<div className="h-full grid place-items-center text-sm text-muted-foreground">Apartment images coming soon — schedule a visit</div>}</div><div className="p-4"><div className="flex justify-between gap-3"><div><b>{a.name||a.code}</b><div className="text-xs text-muted-foreground">{String(a.unit_type||'apartment').toUpperCase()} {a.code}{a.floor!=null?` · Floor ${a.floor}`:''} · inside ${p.title}</div></div><span className="text-[11px] text-emerald-700">AVAILABLE</span></div><div className="mt-2 text-sm">{a.bedrooms??'—'} beds · {a.bathrooms??'—'} baths{a.area_sqm?` · ${a.area_sqm} sqm`:''}</div><div className="mt-3"><button type="button" onClick={()=>{setVisitApartmentId(a.id);setTimeout(()=>document.getElementById("schedule-visit")?.scrollIntoView({behavior:"smooth",block:"center"}),20)}} className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-gold-soft to-gold px-4 py-2 text-sm font-medium text-noir-deep"><CalendarCheck className="h-4 w-4"/>Schedule a Visit</button></div></div></div>})}</div>
               </Section>
             )}
 
