@@ -56,6 +56,7 @@ const FALLBACK_SLIDES = [
 
 type FeaturedProperty = {
   id: string; slug: string; title: string; price: number | null; show_price?: boolean; currency: string;
+  category?: string; status?: string; district?: string | null; description?: string | null;
   city: string | null; property_type: string; listing_type: string; bedrooms: number;
   bathrooms: number; area_sqm: number | null; image: string | null; cover?: string | null;
 };
@@ -142,7 +143,7 @@ function HomePage() {
   useEffect(() => {
     if (progress >= 100) nextSlide();
   }, [progress, nextSlide]);
-  const featuredReal = publicHome?.featured ?? [];
+  const featuredReal: FeaturedProperty[] = publicHome?.featured ?? [];
   const featured: Property[] = featuredReal.map(featuredToProperty);
   const pod = publicHome?.pod ?? null;
   const storyVideo = home?.hero_story_video_url ?? "https://www.youtube.com/watch?v=1uO3l3k7a34";
@@ -345,7 +346,7 @@ function HomePage() {
             ).map((c) => {
               const cat = c.key as PropertyCategory;
               const Icon = CATEGORY_ICONS[cat] ?? Building2;
-              const img = c.image || categoryImages[cat];
+              const img = ('image' in c ? c.image : undefined) || categoryImages[cat];
               return (
                 <Link
                   key={cat}
@@ -566,7 +567,7 @@ function HomePage() {
                   <div className="mt-7">
                     <div className="text-sm text-white/60 mb-3">Featured Amenities</div>
                     <div className="flex flex-wrap gap-2">
-                      {pod.amenities.slice(0, 5).map((a) => (
+                      {pod.amenities.slice(0, 5).map((a: string) => (
                         <span key={a} className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-white/80">{a}</span>
                       ))}
                       {pod.amenities.length > 5 && (
@@ -678,7 +679,7 @@ const TYPE_TO_CAT: Record<string, PropertyCategory> = {
 };
 
 function featuredToProperty(p: FeaturedProperty): Property {
-  const category = TYPE_TO_CAT[p.category] ?? "apartment";
+  const category = TYPE_TO_CAT[p.category ?? p.property_type] ?? "apartment";
   const statusMap: Record<string, "available" | "sold" | "rented" | "maintenance"> = {
     active: "available",
     available: "available",
@@ -686,7 +687,7 @@ function featuredToProperty(p: FeaturedProperty): Property {
     rented: "rented",
     maintenance: "maintenance",
   };
-  const status = statusMap[p.status] ?? "available";
+  const status = statusMap[p.status ?? 'active'] ?? "available";
   return {
     id: p.id,
     slug: p.slug,
@@ -697,6 +698,7 @@ function featuredToProperty(p: FeaturedProperty): Property {
     luxury: category === "luxury-apartment" || category === "villa",
     featured: true,
     price: p.price,
+    show_price: !!p.show_price,
     currency: p.currency === "RWF" ? "RWF" : "USD",
     priceUnit: p.listing_type === "rent" ? "month" : "total",
     location: p.city ?? "Kigali",
