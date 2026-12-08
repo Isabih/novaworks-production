@@ -175,13 +175,13 @@ function AuthPage() {
   };
 
   const formCard = (
-    <div className="nw-auth-luxe-card w-full max-w-[470px] rounded-3xl border border-white/40 p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
-      <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS · Private access</span><h1 className="font-display text-3xl">{mode==="signin"?"Welcome to your next address":"Begin your property journey"}</h1>
-      <p className="mt-2 text-sm text-white/65">{mode==="signin"?"Sign in to manage your properties, bookings and saved listings.":"Join NOVAWORKS to save listings, schedule visits, and manage your property journey."}</p>
+    <div className="nw-auth-luxe-card w-full max-w-[480px] rounded-3xl border border-white/40 p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
+      <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS / Client portal</span><h1 className="font-display text-4xl leading-tight">{mode==="signin"?"Welcome back":"Create your account"}</h1>
+      <p className="mt-2 text-sm text-white/85">{mode==="signin"?"Sign in to manage your properties, bookings and saved listings.":"Join NOVAWORKS to save listings, schedule visits, and manage your property journey."}</p>
       {error&&<div role="alert" className="mt-5 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-sm text-rose-100">{error}</div>}
       {mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
         <Field label="Email address"><InputWithIcon icon={<Mail className="h-4 w-4"/>}><input type="email" required autoComplete="email" value={siEmail} onChange={e=>setSiEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/></InputWithIcon></Field>
-        <Field label="Password" right={<Link to="/auth/password-reset" className="text-xs font-medium text-gold hover:underline">Forgot password?</Link>}><InputWithIcon icon={<Lock className="h-4 w-4"/>}><input type={showPassword?"text":"password"} required autoComplete="current-password" value={siPassword} onChange={e=>setSiPassword(e.target.value)} placeholder="Enter your password" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/40"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} onClick={()=>setShowPassword(v=>!v)} className="text-white/50 hover:text-white">{showPassword?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button></InputWithIcon></Field>
+        <Field label="Password" right={<Link to="/auth/password-reset" className="text-xs font-medium text-gold hover:underline">Forgot password?</Link>}><InputWithIcon icon={<Lock className="h-4 w-4"/>}><input type={showPassword?"text":"password"} required autoComplete="current-password" value={siPassword} onChange={e=>setSiPassword(e.target.value)} placeholder="Enter your password" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} onClick={()=>setShowPassword(v=>!v)} className="text-white/50 hover:text-white">{showPassword?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button></InputWithIcon></Field>
         <label className="flex items-center gap-2 text-sm text-white/70"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} className="accent-[color:var(--color-gold)]"/>Remember me for 30 days</label>
         <button disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 btn-luxury rounded-xl bg-gradient-to-r from-gold-soft to-gold px-5 py-3.5 text-sm font-semibold uppercase tracking-[.12em] text-noir-deep disabled:opacity-60">{submitting?"Signing in…":<>Sign in <ArrowRight className="h-4 w-4"/></>}</button>
       </form>:<form onSubmit={handleSignUp} className="mt-7 space-y-4">
@@ -197,21 +197,21 @@ function AuthPage() {
   );
   return (
     <div className="nw-auth-hero relative min-h-screen w-full overflow-hidden bg-noir-deep">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#32281f] via-[#101923] to-[#080b12]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#392a14] via-[#17140f] to-[#08090b]" />
       {heroReady && <div className={`absolute inset-0 transition-opacity duration-700 ${heroMediaLoaded ? "opacity-100" : "opacity-0"}`}><AuthHeroMedia video={heroVideo} image={heroImage || DEFAULT_HERO_IMAGE} onReady={() => setHeroMediaLoaded(true)}/></div>}
       <div className="pointer-events-none absolute inset-0 bg-noir-deep/20"/>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-noir-deep/75 via-noir-deep/25 to-noir-deep/15"/>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-noir-deep/80 via-noir-deep/25 to-noir-deep/10"/>
       <header className="relative z-20 flex items-center justify-between gap-4 px-6 py-6 sm:px-10 lg:px-16">
         <Link to="/" className="inline-flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold text-noir-deep"><Home className="h-5 w-5"/></span><span className="leading-tight text-white"><span className="block font-display text-xl tracking-wide">NOVAWORKS</span><span className="block max-w-[240px] text-[9px] uppercase tracking-[.2em] text-white/55">Where Prime Property Meets Peace of Mind</span></span></Link>
-        <Link to="/" className="glass hidden sm:inline-flex rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[.15em] text-white hover:bg-white/15">Back to site</Link>
+        <Link to="/" className="glass inline-flex rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[.15em] text-white hover:bg-white/15">Back to site</Link>
       </header>
       <main className="relative z-10 mx-auto grid max-w-[1400px] items-center gap-12 px-6 pb-16 pt-4 sm:px-10 lg:grid-cols-2 lg:px-16 lg:pt-10">
-        <div className="hidden lg:block text-white">
-          <span className="glass inline-flex rounded-full px-4 py-2 text-[10px] font-semibold uppercase tracking-[.22em] text-gold">Premium Real Estate</span>
-          <h2 className="mt-7 font-display text-5xl leading-[1.05] xl:text-6xl">Your next chapter <span className="gold-text">starts here.</span></h2>
+        <div className="nw-auth-editorial hidden lg:block text-white">
+          <span className="glass inline-flex rounded-full px-4 py-2 text-[10px] font-semibold uppercase tracking-[.22em] text-gold">NOVAWORKS · REAL ESTATE</span>
+          <h2 className="mt-7 font-display text-5xl leading-[1.05] xl:text-6xl">Exceptional properties. <span className="gold-text">Extraordinary living.</span></h2>
           <div className="mt-5 min-h-[3.5rem] font-display text-2xl text-white/95" aria-label={phrases[phraseIndex]}><span>{typedText}</span><span aria-hidden="true" className="ml-0.5 inline-block h-6 w-[2px] translate-y-1 bg-gold animate-pulse"/></div>
           <p className="mt-6 max-w-md leading-relaxed text-white/70">Explore exceptional properties, manage your bookings and follow your property journey with NOVAWORKS — Kigali's premium real-estate platform.</p>
-          <div className="mt-10 flex flex-wrap gap-7 text-sm text-white/70"><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold"/>Verified listings</span><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold"/>Secure account access</span></div>
+          <div className="mt-10 flex flex-wrap gap-7 text-sm text-white/70"><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold"/>Property discovery</span><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold"/>Secure account access</span></div>
         </div>
         <div className="flex justify-center lg:justify-end">{formCard}</div>
       </main>
