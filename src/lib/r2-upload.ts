@@ -4,14 +4,10 @@ export type UploadProvider = "r2";
 export type UploadResult={url:string;path:string;provider:"r2"};
 
 const optimizeImageForUpload = createClientOnlyFn(
-  async (file: File) => {
-    const { optimizeImageFile } = await import("./image-optimize.client");
+  async (file: File, subdir: string) => {
+    const { optimizeImageFile, imageUploadOptions } = await import("./image-optimize.client");
 
-    return optimizeImageFile(file, {
-      maxWidth: 2400,
-      maxHeight: 2000,
-      quality: 0.8,
-    });
+    return optimizeImageFile(file, imageUploadOptions(subdir));
   },
 );
 
@@ -24,10 +20,10 @@ if (file.type.startsWith("image/")) {
   onProgress?.(2);
 
   try {
-    const optimized = await optimizeImageForUpload(file);
+    const optimized = await optimizeImageForUpload(file,subdir);
     outgoing = optimized ?? file;
   } catch {
-    outgoing = file;
+    throw new Error("Unable to optimize this image. Please choose a valid JPEG, PNG, WebP or AVIF image.");
   }
 }
 
