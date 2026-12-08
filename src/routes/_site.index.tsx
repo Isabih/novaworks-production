@@ -4,7 +4,6 @@ import { CATEGORY_META, type PropertyCategory, type Property } from "@/lib/prope
 import type { PropertyTypeRow } from "@/lib/property-types.types";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { cfImage } from "@/lib/cf-image";
 import { useQuery } from "@tanstack/react-query";
 import { ProgressiveImage } from "@/components/site/ProgressiveImage";
 import { getYouTubeId } from "@/components/site/VideoPlayer";
@@ -80,7 +79,7 @@ function HomePage() {
   const [progress, setProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [clearHero,setClearHero]=useState(false);
-  const { data: publicHome, isLoading: homePending } = useQuery({
+  const { data: publicHome } = useQuery({
     queryKey: ["public-home"],
     queryFn: async () => {
       const r = await fetch("/api/public/property-categories?bundle=home");
@@ -116,20 +115,8 @@ function HomePage() {
   const home = publicHome?.home;
   const stats = publicHome?.stats;
   // Do not paint stock fallback photos while the database-backed homepage is still loading.
-  const HERO_SLIDES = useMemo(() => (homePending ? [] : (home?.hero_slides && home.hero_slides.length > 0 ? home.hero_slides : FALLBACK_SLIDES)) as ReadonlyArray<{ image: string; title: string; titleAccent: string; subtitle: string }>, [homePending, home?.hero_slides]);
-  const [readySlides, setReadySlides] = useState<Record<string, boolean>>({});
+  const HERO_SLIDES = useMemo(() => (home?.hero_slides && home.hero_slides.length > 0 ? home.hero_slides : FALLBACK_SLIDES) as ReadonlyArray<{ image: string; title: string; titleAccent: string; subtitle: string }>, [home?.hero_slides]);
   const activeSlideIndex = Math.min(slide, Math.max(HERO_SLIDES.length - 1, 0));
-  const activeSlideImage = HERO_SLIDES[activeSlideIndex]?.image;
-  useEffect(() => {
-    if (!activeSlideImage || readySlides[activeSlideImage]) return;
-    let cancelled = false;
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => { if (!cancelled) setReadySlides(prev => ({ ...prev, [activeSlideImage]: true })); };
-    img.src = cfImage(activeSlideImage, { width: 1600, height: 1080, quality: 64, fit: "cover", format: "auto" });
-    if (img.complete && img.naturalWidth > 0 && !cancelled) setReadySlides(prev => ({ ...prev, [activeSlideImage]: true }));
-    return () => { cancelled = true; };
-  }, [activeSlideImage, readySlides]);
   const categoryImages = home?.category_images ?? {};
   const nextSlide = useCallback(() => {
     setSlide((p) => (p + 1) % Math.max(HERO_SLIDES.length, 1));
@@ -202,16 +189,16 @@ function HomePage() {
           )
         ) : HERO_SLIDES.map((s, i) => (
           <div
-            key={i}
-            className={`absolute inset-0 transition-opacity duration-1000 ${slide === i && readySlides[s.image] ? "opacity-100" : "opacity-0"}`}
+            key={s.image + i}
+            className={`absolute inset-0 transition-opacity duration-1000 ${activeSlideIndex === i ? "opacity-100" : "opacity-0"}`}
           >
-            <div className={`absolute inset-0 ${slide === i ? "animate-ken-burns" : ""}`}>
+            <div className={`absolute inset-0 ${activeSlideIndex === i ? "animate-ken-burns" : ""}`}>
               <ProgressiveImage
                 src={s.image}
                 alt={s.title}
                 priority={i === activeSlideIndex}
-                width={1920}
-                height={1080}
+                width={1600}
+                height={900}
                 sizes="100vw"
                 loading={i === activeSlideIndex ? "eager" : "lazy"}
                 widths={[640, 960, 1280, 1600, 1920]}
