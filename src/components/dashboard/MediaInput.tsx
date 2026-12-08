@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload, X, Loader2, ImageIcon, Replace, ArrowRight } from "lucide-react";
 import { uploadPropertyMedia } from "@/lib/r2-upload";
 import { useAuth } from "@/lib/use-auth";
@@ -40,9 +40,12 @@ export function MediaInput({
   const [confirmClear, setConfirmClear] = useState(false);
   const [pendingNew, setPendingNew] = useState<string | null>(null);
   const [pendingPrev, setPendingPrev] = useState<string>("");
+  const [draft,setDraft] = useState<{original:File; optimized:File}|null>(null);
+  const [preview,setPreview] = useState<{before:string;after:string}|null>(null);
+  useEffect(()=>{if(!draft){setPreview(null);return;}const before=URL.createObjectURL(draft.original),after=URL.createObjectURL(draft.optimized);setPreview({before,after});return()=>{URL.revokeObjectURL(before);URL.revokeObjectURL(after);};},[draft]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  async function onFile(file: File) {
+  async function onFile(file: File, confirmed = false) {
     // Resolve the storage-path owner. Prefer the explicit prop (e.g. admin uploading
     // for another user), then the auth context, finally a fresh session read.
     const ownerId = userIdProp ?? user?.id ?? null;
@@ -66,6 +69,7 @@ export function MediaInput({
       toast.error(`File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${maxSizeMB} MB.`);
       return;
     }
+    if(isImg && !confirmed){setPct(0);try{const {optimizeImageFile,imageUploadOptions}=await import("@/lib/image-optimize.client");const optimized=await optimizeImageFile(file,imageUploadOptions(subdir));setDraft({original:file,optimized});}catch(e:any){toast.error(e?.message||"Unable to prepare image");}finally{setPct(null);}return;}
     const previous = value;
     setPct(0);
     try {
@@ -120,6 +124,7 @@ export function MediaInput({
 
   return (
     <div className="space-y-2">
+      {draft && preview && <div role="dialog" aria-modal="true" aria-label="Image upload preview" className="fixed inset-0 z-[110] flex items-center justify-center bg-noir-deep/75 backdrop-blur-md p-4"><div className="w-full max-w-3xl max-h-[90vh] overflow-auto rounded-2xl border border-white/40 bg-white/95 p-5 shadow-2xl"><h3 className="font-display text-xl">Review optimized image</h3><p className="text-sm text-noir/60">Original proportions preserved. Confirm before uploading.</p><div className="mt-4 grid grid-cols-2 gap-3">{([["Original",preview.before,draft.original],["Optimized",preview.after,draft.optimized]] as const).map(([name,url,file])=><div key={name}><p className="text-sm font-medium">{name} · {(file.size/1024).toFixed(0)} KB</p><img src={url} alt={name} className="mt-2 h-48 w-full rounded-lg bg-noir/5 object-contain"/></div>)}</div><div className="mt-4 flex justify-end gap-2"><button type="button" onClick={()=>setDraft(null)} className="rounded-md border px-4 py-2">Cancel</button><button type="button" onClick={()=>{const f=draft.optimized;setDraft(null);void onFile(f,true);}} className="rounded-md bg-gold px-4 py-2 font-semibold text-noir-deep">Upload image</button></div></div></div>}
       {label && <div className="text-xs text-noir/60">{label}</div>}
       <div className={`relative ${aspect} ${previewClassName} bg-noir/5 rounded-xl overflow-hidden border border-noir/10`}>
         {value ? (
@@ -154,13 +159,13 @@ export function MediaInput({
                 <div className="text-[10px] text-white/60">8-second undo after confirming.</div>
                 <div className="flex gap-2">
                   <button
-                    onClick={doClear}
+                    type="button" onClick={doClear}
                     className="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-medium"
                   >
                     Remove
                   </button>
                   <button
-                    onClick={() => setConfirmClear(false)}
+                    type="button" onClick={() => setConfirmClear(false)}
                     className="px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs"
                   >
                     Cancel
@@ -187,10 +192,10 @@ export function MediaInput({
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={confirmReplace} className="px-3 py-1.5 rounded bg-gold text-noir-deep text-xs font-medium hover:brightness-110">
+                  <button type="button" onClick={confirmReplace} className="px-3 py-1.5 rounded bg-gold text-noir-deep text-xs font-medium hover:brightness-110">
                     Confirm replace
                   </button>
-                  <button onClick={cancelReplace} className="px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs">
+                  <button type="button" onClick={cancelReplace} className="px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs">
                     Cancel
                   </button>
                 </div>
