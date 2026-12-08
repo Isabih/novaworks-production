@@ -1,9 +1,12 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Upload, X, Loader2, ImageIcon, Replace, ArrowRight } from "lucide-react";
 import { uploadPropertyMedia } from "@/lib/r2-upload";
 import { useAuth } from "@/lib/use-auth";
 import { toast } from "sonner";
 import { cfImage } from "@/lib/cf-image";
+
+const loadImageEditor = createClientOnlyFn(() => import("@/lib/image-optimize.client"));
 
 interface Props {
   value: string;
@@ -53,7 +56,7 @@ export function MediaInput({
     let cancelled=false;
     setEditing(true);setEditError("");
     const timer=window.setTimeout(async()=>{
-      try{const {cropImageFile}=await import("@/lib/image-optimize.client");const optimized=await cropImageFile(original,subdir,ratio,zoom,x,y);if(!cancelled)setDraft(current=>current?.original===original?{original,optimized}:current);}
+      try{const {cropImageFile}=await loadImageEditor();const optimized=await cropImageFile(original,subdir,ratio,zoom,x,y);if(!cancelled)setDraft(current=>current?.original===original?{original,optimized}:current);}
       catch(e){if(!cancelled)setEditError(e instanceof Error?e.message:"Image editing failed");}
       finally{if(!cancelled)setEditing(false);}
     },180);
@@ -87,7 +90,7 @@ export function MediaInput({
       toast.error(`File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${maxSizeMB} MB.`);
       return;
     }
-    if(isImg && !confirmed){setPct(0);try{const {optimizeImageFile,imageUploadOptions}=await import("@/lib/image-optimize.client");const optimized=await optimizeImageFile(file,imageUploadOptions(subdir));setRatio(0);setZoom(1);setX(0.5);setY(0.5);setDraft({original:file,optimized});}catch(e:any){toast.error(e?.message||"Unable to prepare image");}finally{setPct(null);}return;}
+    if(isImg && !confirmed){setPct(0);try{const {optimizeImageFile,imageUploadOptions}=await loadImageEditor();const optimized=await optimizeImageFile(file,imageUploadOptions(subdir));setRatio(0);setZoom(1);setX(0.5);setY(0.5);setDraft({original:file,optimized});}catch(e:any){toast.error(e?.message||"Unable to prepare image");}finally{setPct(null);}return;}
     const previous = value;
     setPct(0);
     try {
