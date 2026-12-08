@@ -41,8 +41,7 @@ export const Route = createFileRoute("/api/public/property-categories")({
         try {
           const { queryRows } = await import("@/lib/mysql.server");
         const { getPublicStats } = await import("@/lib/public-stats.server");
-        const stats = await getPublicStats();
-          const settingsRows = await queryRows<any[]>("SELECT * FROM app_settings WHERE id=1");
+        const [stats,settingsRows,podRows] = await Promise.all([getPublicStats(),queryRows<any[]>("SELECT hero_slides,category_images,hero_story_video_url,hero_video_bg_url,auth_hero_image_url,auth_hero_video_url,featured_property_ids FROM app_settings WHERE id=1"),queryRows<any[]>("SELECT p.*, (SELECT url FROM property_images i WHERE i.property_id=p.id ORDER BY i.is_cover DESC,i.position LIMIT 1) AS image FROM property_of_the_day d JOIN properties p ON p.id=d.property_id WHERE d.id=1")]);
           const s = settingsRows[0];
           const home = s ? {
             hero_slides: parseJson(s.hero_slides, FALLBACK_HOME.hero_slides),
@@ -72,10 +71,10 @@ export const Route = createFileRoute("/api/public/property-categories")({
           featured = featured.map((p) => ({ ...p, price:p.show_price&&Number(p.price)>0?Number(p.price):null,show_price:!!p.show_price,cover: p.image ?? null }));
 
           let pod: any = null;
-          const podRows = await queryRows<any[]>("SELECT p.* FROM property_of_the_day d JOIN properties p ON p.id=d.property_id WHERE d.id=1");
+
           const p = podRows[0];
           if (p) {
-            const coverRows = await queryRows<any[]>("SELECT url FROM property_images WHERE property_id=? ORDER BY is_cover DESC,position LIMIT 1", [p.id]);
+
             pod = {
               id: p.id, slug: p.slug, title: p.title, description: p.description,
               city: p.city, district: p.district, bedrooms: p.bedrooms,
@@ -83,7 +82,7 @@ export const Route = createFileRoute("/api/public/property-categories")({
               price:p.show_price&&Number(p.price)>0?Number(p.price):null,show_price:!!p.show_price, currency: p.currency,
               listing_type: p.listing_type,
               amenities: parseJson(p.amenities_json, []),
-              cover: coverRows[0]?.url || null,
+              cover: p.image || null,
             };
           }
 
