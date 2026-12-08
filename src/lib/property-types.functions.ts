@@ -24,7 +24,12 @@ const DEFAULT: PropertyTypeRow[] = [
   { key: "commercial", label: "Commercial", plural: "Commercial Spaces", description: "Retail and commercial investment spaces", enabled: true, show_on_home: false },
 ];
 
-async function ensureTable() {
+let initialization: Promise<void> | undefined;
+function ensureTable() {
+  if (!initialization) initialization = initializeTable().catch(error => { initialization = undefined; throw error; });
+  return initialization;
+}
+async function initializeTable() {
   await queryRows<any>(`
     CREATE TABLE IF NOT EXISTS property_types (
       type_key VARCHAR(80) PRIMARY KEY,
@@ -50,8 +55,9 @@ async function ensureTable() {
 
 export async function getPropertyCategoriesDb(): Promise<PropertyTypeRow[]> {
   try {
-    await ensureTable();
-    const rs = await queryRows<any[]>(`SELECT type_key,label,plural,description,image_url,enabled,show_on_home FROM property_types ORDER BY position ASC,label ASC`);
+    const sql = `SELECT type_key,label,plural,description,image_url,enabled,show_on_home FROM property_types ORDER BY position ASC,label ASC`;
+    let rs: any[];
+    try { rs = await queryRows<any[]>(sql); } catch (error) { if ((error as {code?:string}).code !== 'ER_NO_SUCH_TABLE') throw error; await ensureTable(); rs = await queryRows<any[]>(sql); }
     return rs.map((r) => ({ key: String(r.type_key), label: String(r.label), plural: String(r.plural), description: String(r.description || ""), image: r.image_url || undefined, enabled: Boolean(r.enabled), show_on_home: Boolean(r.show_on_home) }));
   } catch (error) {
     console.error("[property-types] falling back to defaults", error);
