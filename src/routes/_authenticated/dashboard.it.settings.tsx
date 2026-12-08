@@ -33,6 +33,7 @@ function ITSettings() {
   const sendSmsSample = useServerFn(sendSmsTest);
 
   const [form, setForm] = useState({
+    stats_mode:"real",stats_properties:45,stats_units:60,stats_customers:70,
     sender_name: "",
     from_email: "",
     reply_to: "",
@@ -66,6 +67,7 @@ function ITSettings() {
   useEffect(() => {
     get().then((s: any) => {
       if (s) setForm({
+        stats_mode:s.stats_mode??"real",stats_properties:Number(s.stats_properties??45),stats_units:Number(s.stats_units??60),stats_customers:Number(s.stats_customers??70),
         sender_name: s.sender_name ?? "",
         from_email: s.from_email ?? "",
         reply_to: s.reply_to ?? "",
@@ -88,9 +90,9 @@ function ITSettings() {
     try {
       const payload={...form,reply_to:form.reply_to||null};
       const challenge=await requestOtp({data:{action:"APP_SETTINGS_UPDATE",payload}});
-      const code=window.prompt("A six-digit code was sent to your account email. Enter it to authorize these exact settings changes:");
-      if(!code){toast.message("Save cancelled — no changes applied");return;}
-      await save({data:{...payload,verification:{challenge_id:challenge.challenge_id,code:code.trim()}}});
+      const code=challenge.verified?"":window.prompt("A six-digit code was sent to your account email. Enter it to authorize these exact settings changes:");
+      if(!challenge.verified&&!code){toast.message("Save cancelled — no changes applied");return;}
+      await save({data:{...payload,verification:{challenge_id:challenge.challenge_id,code:(code??"").trim()}}});
       toast.success("Email settings saved");
     } catch (e: any) { toast.error(e.message ?? "Failed to save"); }
     finally { setSaving(false); }
@@ -126,7 +128,7 @@ function ITSettings() {
       {loading ? <p className="text-noir/60">Loading…</p> : (
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <Panel title="Sender" subtitle="What recipients see in their inbox">
+            <Panel title="Homepage statistics" subtitle="IT only — demonstration figures are labelled on the public website"><select className="input-luxe" value={form.stats_mode} onChange={e=>setForm({...form,stats_mode:e.target.value})}><option value="real">Real database values</option><option value="manual">Manual demonstration</option><option value="automatic">Automatic demonstration</option></select>{form.stats_mode!=="real"&&<div className="grid gap-3 mt-3">{(["stats_properties","stats_units","stats_customers"] as const).map(k=><Field key={k} label={k.replace("stats_","")}><input className="input-luxe" type="number" min={30} max={70} value={form[k]} disabled={form.stats_mode==="automatic"} onChange={e=>setForm({...form,[k]:Number(e.target.value)})}/></Field>)}{form.stats_mode==="automatic"&&<button type="button" className="input-luxe" onClick={()=>setForm({...form,stats_properties:30+Math.floor(Math.random()*41),stats_units:30+Math.floor(Math.random()*41),stats_customers:30+Math.floor(Math.random()*41)})}>Generate values</button>}</div>}</Panel><Panel title="Sender" subtitle="What recipients see in their inbox">
               <div className="grid sm:grid-cols-2 gap-4">
                 <Field label="Sender name"><input className="input-luxe" value={form.sender_name} onChange={(e) => setForm({...form, sender_name: e.target.value})} /></Field>
                 <Field label="From email"><input className="input-luxe" value={form.from_email} onChange={(e) => setForm({...form, from_email: e.target.value})} placeholder="no-reply@yourdomain.com" /></Field>
