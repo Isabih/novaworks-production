@@ -12,8 +12,8 @@ export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([r
     (SELECT COUNT(*) FROM service_requests WHERE status NOT IN('completed','cancelled')) open_services,
     (SELECT COUNT(*) FROM visit_requests WHERE status NOT IN('completed','cancelled','expired')) open_visits`);
   const financials = await rows<any>(`SELECT currency,
-    COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.status='confirmed' AND p.currency=x.currency AND YEAR(p.paid_at)=YEAR(UTC_TIMESTAMP()) AND MONTH(p.paid_at)=MONTH(UTC_TIMESTAMP())),0) month_revenue,
-    COALESCE((SELECT SUM(l.amount) FROM owner_ledger l WHERE l.entry_type='commission' AND l.currency=x.currency AND YEAR(l.created_at)=YEAR(UTC_TIMESTAMP()) AND MONTH(l.created_at)=MONTH(UTC_TIMESTAMP())),0) month_commission
+    COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.status='confirmed' AND p.currency=x.currency AND p.paid_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01') AND p.paid_at < DATE_ADD(DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01'), INTERVAL 1 MONTH)),0) month_revenue,
+    COALESCE((SELECT SUM(l.amount) FROM owner_ledger l WHERE l.entry_type='commission' AND l.currency=x.currency AND l.created_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01') AND l.created_at < DATE_ADD(DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01'), INTERVAL 1 MONTH)),0) month_commission
     FROM (SELECT currency FROM payments UNION SELECT currency FROM owner_ledger) x GROUP BY currency ORDER BY currency`);
   return {...counts, financials};
 });
