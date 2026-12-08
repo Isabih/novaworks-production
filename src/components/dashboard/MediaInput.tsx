@@ -124,7 +124,7 @@ export function MediaInput({
       <div className={`relative ${aspect} ${previewClassName} bg-noir/5 rounded-xl overflow-hidden border border-noir/10`}>
         {value ? (
           <>
-            <img src={cfImage(value,{width:900,quality:72,fit:"cover"})} onError={(e)=>{const el=e.currentTarget;if(el.src!==value)el.src=value}} alt="" className="w-full h-full object-cover" />
+            <img src={cfImage(value,{width:900,quality:72,fit:"contain"})} onError={(e)=>{const el=e.currentTarget;if(el.src!==value)el.src=value}} alt="" className="w-full h-full object-contain" />
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
@@ -140,7 +140,7 @@ export function MediaInput({
                   <div className="space-y-1">
                     <div className="text-[10px] uppercase tracking-wider text-white/60">Before</div>
                     <div className="aspect-[4/3] rounded overflow-hidden ring-1 ring-white/20">
-                      <img src={value} alt="" className="w-full h-full object-cover" />
+                      <img src={value} alt="" className="w-full h-full object-contain" />
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -175,14 +175,14 @@ export function MediaInput({
                   <div className="flex-1 space-y-1">
                     <div className="text-[10px] uppercase tracking-wider text-white/60">Before</div>
                     <div className="aspect-[4/3] rounded overflow-hidden ring-1 ring-white/20">
-                      <img src={pendingPrev} alt="" className="w-full h-full object-cover" />
+                      <img src={pendingPrev} alt="" className="w-full h-full object-contain" />
                     </div>
                   </div>
                   <ArrowRight className="w-4 h-4 text-gold shrink-0" />
                   <div className="flex-1 space-y-1">
                     <div className="text-[10px] uppercase tracking-wider text-gold">After</div>
                     <div className="aspect-[4/3] rounded overflow-hidden ring-1 ring-gold/50">
-                      <img src={pendingNew} alt="" className="w-full h-full object-cover" />
+                      <img src={pendingNew} alt="" className="w-full h-full object-contain" />
                     </div>
                   </div>
                 </div>
