@@ -35,7 +35,8 @@ function defaultLadder(w?: number): number[] {
  * Uses native lazy-loading and async decoding so the browser's
  * image preloader, HTTP cache, and progressive decoding all work.
  */
-export function ProgressiveImage({
+export function ProgressiveImage(props: Props) { return <ProgressiveImageInner key={props.src} {...props} />; }
+function ProgressiveImageInner({
   src,
   alt,
   className = "",
@@ -48,7 +49,7 @@ export function ProgressiveImage({
   sizes,
   quality = 64,
   fit = "cover",
-  ...rest
+  onLoad, onError, ...rest
 }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
@@ -77,21 +78,21 @@ export function ProgressiveImage({
         }}
         src={resolvedSrc}
         srcSet={srcSet}
-        sizes={sizes}
+        sizes={sizes ?? (width ? `(max-width: ${width}px) 100vw, ${width}px` : "100vw")}
         width={width}
         height={height}
         alt={alt}
         loading={loading ?? (priority ? "eager" : "lazy")}
         decoding="async"
-        fetchPriority={priority ? "high" : "low"}
-        onLoad={() => setLoaded(true)}
-        onError={() => {
+        fetchPriority={priority ? "high" : "auto"}
+        onLoad={(event) => {setLoaded(true);onLoad?.(event);}}
+        onError={(event) => {
           // If the CF-resized URL failed (zone without Image Resizing, etc.),
           // retry once with the original src before giving up.
           if (!fallback && resolvedSrc !== src) {
             setFallback(true);
           } else {
-            setErrored(true);
+            setErrored(true); onError?.(event);
           }
         }}
         className={`${className} ${loaded ? "animate-img-fade-in" : "opacity-100"}`}
