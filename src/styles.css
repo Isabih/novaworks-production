@@ -308,3 +308,10 @@
 .nw-auth-luxe-card button:focus-visible,.nw-auth-luxe-card a:focus-visible { outline:2px solid #f2d58b; outline-offset:3px; }
 .nw-auth-hero .nw-auth-editorial { text-shadow:0 2px 20px rgba(0,0,0,.6); }
 @media(prefers-reduced-motion:reduce){.nw-auth-luxe-card .btn-luxury,.nw-auth-luxe-card .btn-luxury::before{transition:none;transform:none;}}
+
+/* Architectural split login, inspired by curved two-panel layouts. */
+.nw-auth-split { margin:clamp(12px,3vh,36px) auto 48px; width:calc(100% - 32px); border:1px solid rgba(242,213,139,.45); border-radius:28px; overflow:hidden; min-height:560px; box-shadow:0 30px 100px rgba(0,0,0,.45); background:rgba(10,9,7,.28); }
+.nw-auth-split .nw-auth-editorial { position:relative; padding:clamp(32px,5vw,72px); background:linear-gradient(135deg,rgba(12,11,9,.88),rgba(72,48,15,.55)); border-radius:0 22% 22% 0 / 0 50% 50% 0; border-right:2px solid rgba(242,213,139,.6); }
+.nw-auth-form-side { padding:clamp(12px,3vw,32px); background:rgba(12,11,9,.25); }
+.nw-auth-split .nw-auth-luxe-card { background:rgba(15,13,10,.55); border:1px solid rgba(242,213,139,.25); box-shadow:none; }
+@media(max-width:1023px){.nw-auth-split{max-width:520px;min-height:0}.nw-auth-form-side{padding:12px}}
