@@ -279,3 +279,17 @@
 .glass-dark .input-luxe::placeholder { color:rgba(255,255,255,.4); }
 .glass-dark .input-luxe:focus { outline:2px solid rgba(212,175,115,.45);outline-offset:1px; }
 .glass-dark select.input-luxe option { background:#192025;color:#fff; }
+
+/* NOVAWORKS management glass theme — scoped to authenticated workspace. */
+.nw-management { background: radial-gradient(ellipse at 12% 5%, #e5d5b8 0%, transparent 48%), radial-gradient(ellipse at 95% 15%, #cbdce8 0%, transparent 55%), linear-gradient(145deg,#f5f1e8,#e4eceb); background-attachment: fixed; --card: rgba(255,255,255,.72); --border: rgba(62,52,38,.14); }
+.nw-management-sidebar { background: linear-gradient(165deg,rgba(35,47,57,.97),rgba(20,28,36,.98)); border-right: 1px solid rgba(255,255,255,.15); box-shadow: 8px 0 32px rgba(27,37,46,.12); }
+.nw-management-header { background: rgba(250,248,242,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.nw-management-title,.nw-management .nw-glass-panel,.nw-management main :is(section,div,article).bg-white { background-color: rgba(255,255,255,.70); border-color: rgba(255,255,255,.85); box-shadow: 0 8px 28px rgba(42,52,62,.07); }
+.nw-management-title { padding: 1.25rem 1.5rem; border: 1px solid rgba(255,255,255,.85); border-radius: 1rem; }
+.nw-management .nw-glass-panel { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.nw-management main :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=file]) { background-color: rgba(255,255,255,.8); }
+.nw-management main thead { background-color: rgba(219,225,228,.65); }
+.nw-management main tbody tr:hover { background-color: rgba(255,255,255,.55); }
+.nw-auth-luxe-card { background: linear-gradient(145deg,rgba(34,46,57,.62),rgba(24,30,39,.48)); backdrop-filter: blur(22px) saturate(125%); -webkit-backdrop-filter: blur(22px) saturate(125%); }
+.nw-auth-luxe-card input:focus-visible { outline: none; }
+@media (prefers-reduced-motion:reduce) { .nw-auth-luxe-card *, .nw-auth-hero .animate-pulse { animation: none !important; } }
