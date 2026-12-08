@@ -41,7 +41,8 @@ export const Route = createFileRoute("/api/public/property-categories")({
         try {
           const { queryRows } = await import("@/lib/mysql.server");
         const { getPublicStats } = await import("@/lib/public-stats.server");
-        const [stats,settingsRows,podRows] = await Promise.all([getPublicStats(),queryRows<any[]>("SELECT hero_slides,category_images,hero_story_video_url,hero_video_bg_url,auth_hero_image_url,auth_hero_video_url,featured_property_ids FROM app_settings WHERE id=1"),queryRows<any[]>("SELECT p.*, (SELECT url FROM property_images i WHERE i.property_id=p.id ORDER BY i.is_cover DESC,i.position LIMIT 1) AS image FROM property_of_the_day d JOIN properties p ON p.id=d.property_id WHERE d.id=1")]);
+        const safe = async <T,>(name: string, task: Promise<T>, fallback: T): Promise<T> => { try { return await task; } catch (error) { console.error(`[public-home:${name}]`, error); return fallback; } };
+          const [stats,settingsRows,podRows] = await Promise.all([safe('stats',getPublicStats(),null),safe("settings",queryRows<any[]>("SELECT hero_slides,category_images,hero_story_video_url,hero_video_bg_url,auth_hero_image_url,auth_hero_video_url,featured_property_ids FROM app_settings WHERE id=1"),[]),safe("property-of-day",queryRows<any[]>("SELECT p.*, (SELECT url FROM property_images i WHERE i.property_id=p.id ORDER BY i.is_cover DESC,i.position LIMIT 1) AS image FROM property_of_the_day d JOIN properties p ON p.id=d.property_id WHERE d.id=1"),[])]);
           const s = settingsRows[0];
           const home = s ? {
             hero_slides: parseJson(s.hero_slides, FALLBACK_HOME.hero_slides),
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/api/public/property-categories")({
 
           let featured: any[] = [];
           const ids = home.featured_property_ids || [];
-          if (ids.length) {
+          try { if (ids.length) {
             const q = ids.map(() => "?").join(",");
             featured = await queryRows<any[]>(
               `SELECT p.*, (SELECT url FROM property_images i WHERE i.property_id=p.id ORDER BY i.is_cover DESC,i.position ASC LIMIT 1) image FROM properties p WHERE p.id IN (${q}) AND p.status='active'`,
@@ -68,6 +69,7 @@ export const Route = createFileRoute("/api/public/property-categories")({
               `SELECT p.*, (SELECT url FROM property_images i WHERE i.property_id=p.id ORDER BY i.is_cover DESC,i.position ASC LIMIT 1) image FROM properties p WHERE p.status='active' ${filter} ORDER BY p.updated_at DESC LIMIT 8`,
             );
           }
+          } catch (error) { console.error("[public-home:featured]",error); }
           featured = featured.map((p) => ({ ...p, price:p.show_price&&Number(p.price)>0?Number(p.price):null,show_price:!!p.show_price,cover: p.image ?? null }));
 
           let pod: any = null;
