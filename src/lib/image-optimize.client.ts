@@ -51,3 +51,22 @@ export function imageUploadOptions(subdir: string) {
  if(/gallery|room|unit|apartment/.test(p))return {maxWidth:1600,maxHeight:1200,quality:0.82};
  return {maxWidth:1920,maxHeight:1440,quality:0.84};
 }
+
+export async function cropImageFile(file: File, subdir: string, ratio: number, zoom: number, x: number, y: number): Promise<File> {
+ const opts=imageUploadOptions(subdir);
+ if(!ratio && zoom===1)return optimizeImageFile(file,opts);
+ const bitmap=await createImageBitmap(file);
+ try {
+ const aspect=ratio || bitmap.width/bitmap.height;
+ const baseWidth=Math.min(bitmap.width,bitmap.height*aspect);
+ const sw=baseWidth/Math.max(1,zoom),sh=sw/aspect;
+ const sx=(bitmap.width-sw)*Math.max(0,Math.min(1,x)),sy=(bitmap.height-sh)*Math.max(0,Math.min(1,y));
+ const scale=Math.min(1,opts.maxWidth/sw,opts.maxHeight/sh);
+ const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));
+ const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Image editor unavailable");
+ ctx.imageSmoothingQuality="high";ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+ const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/webp",opts.quality));
+ if(!blob||blob.type!=="image/webp")throw new Error("Unable to export crop");
+ return new File([blob],file.name.replace(/\.[^.]+$/,"")+".webp",{type:blob.type});
+ }finally{bitmap.close();}
+}
