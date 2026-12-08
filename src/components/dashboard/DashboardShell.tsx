@@ -88,9 +88,9 @@ export function DashboardShell({
   }, [signOut]);
 
   return (
-    <div className="min-h-screen bg-[#f7f6f2] text-noir-deep">
+    <div className="nw-management min-h-screen text-noir-deep">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-noir-deep text-white flex flex-col transform transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 w-64 nw-management-sidebar text-white flex flex-col transform transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
           <div className="h-9 w-9 rounded-md gradient-gold flex items-center justify-center text-noir-deep font-display text-lg">N</div>
@@ -139,7 +139,7 @@ export function DashboardShell({
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 bg-[#f7f6f2]/90 backdrop-blur border-b border-noir/5">
+        <header className="sticky top-0 z-30 nw-management-header border-b border-noir/5">
           <div className="flex items-center gap-3 px-4 sm:px-8 py-4">
             <button onClick={() => setOpen((v) => !v)} className="lg:hidden p-2 -ml-2"><Menu className="h-5 w-5" /></button>
             <div className="flex-1 max-w-md relative">
@@ -151,7 +151,7 @@ export function DashboardShell({
         </header>
 
         <main className="px-4 sm:px-8 py-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+          <div className="flex flex-wrap items-start justify-between gap-4 mb-6 nw-management-title">
             <div>
               <h1 className="font-semibold tracking-[-0.025em] text-[1.8rem] text-noir-deep">{title}</h1>
               {subtitle && <p className="text-sm text-noir/60 mt-1">{subtitle}</p>}
@@ -196,7 +196,7 @@ export function StatCard({
   icon: React.ComponentType<{ className?: string }>;
 }) {
   return (
-    <div className="rounded-2xl bg-white border border-noir/5 p-5 shadow-sm relative overflow-hidden">
+    <div className="nw-glass-panel rounded-2xl bg-white border border-noir/5 p-5 shadow-sm relative overflow-hidden">
       <div className="absolute -top-6 -right-6 h-24 w-24 rounded-full bg-gold/5" />
       <div className="flex items-center justify-between relative">
         <span className="h-10 w-10 rounded-lg bg-gold/15 text-gold flex items-center justify-center">
@@ -219,7 +219,7 @@ export function StatCard({
 
 export function Panel({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white border border-noir/5 p-5 shadow-sm">
+    <section className="nw-glass-panel rounded-2xl bg-white border border-noir/5 p-5 shadow-sm">
       <div className="flex items-start justify-between mb-4 gap-3">
         <div>
           <h2 className="font-semibold tracking-[-0.015em] text-lg text-noir-deep">{title}</h2>
