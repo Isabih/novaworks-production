@@ -29,13 +29,13 @@ export const requestSaveVerification=createServerFn({method:"POST"}).middleware(
    const id=uuid(),code=makeOtp(),digest=await payloadHash(data.action,data.payload);
    await withTransaction(async conn=>{
      await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[context.userId]);
-     const [limits]:any=await conn.execute(`SELECT COUNT(*) AS daily, COALESCE(SUM(created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 HOUR)),0) AS hourly, GREATEST(0,COALESCE(45-TIMESTAMPDIFF(SECOND,MAX(created_at),UTC_TIMESTAMP()),0)) AS retry_after FROM save_verification_challenges WHERE user_id=? AND created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY)`,[context.userId]);
+     const [limits]:any=await conn.execute(`SELECT COUNT(*) AS daily, COALESCE(SUM(expires_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 55 MINUTE)),0) AS hourly, GREATEST(0,COALESCE(45-TIMESTAMPDIFF(SECOND,DATE_SUB(MAX(expires_at),INTERVAL 5 MINUTE),UTC_TIMESTAMP()),0)) AS retry_after FROM save_verification_challenges WHERE user_id=? AND expires_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1435 MINUTE)`,[context.userId]);
      if(Number(limits[0].daily)>=20||Number(limits[0].hourly)>=5)throw new Error('Verification request limit reached. Try again later.');
      const wait=Number(limits[0].retry_after);
      if(wait>0)throw new Error(`Please wait ${wait} seconds before requesting another code`);
      await conn.execute("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP() WHERE user_id=? AND action_key=? AND consumed_at IS NULL",[context.userId,data.action]);
-     await conn.execute(`INSERT INTO save_verification_challenges(id,user_id,action_key,payload_hash,otp_hash,expires_at)
-       VALUES(?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE))`,[id,context.userId,data.action,digest,await hmac(id+":"+code)]);
+     await conn.execute(`INSERT INTO save_verification_challenges(id,user_id,action_key,payload_hash,otp_hash,created_at,expires_at)
+       VALUES(?,?,?,?,?,UTC_TIMESTAMP(),DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE))`,[id,context.userId,data.action,digest,await hmac(id+":"+code)]);
    });
    try{await sendMail(user.email,"NOVAWORKS — confirm changes",`<p>Your one-time verification code is <strong>${code}</strong>.</p><p>It expires in 5 minutes. Only enter it for a change you initiated.</p>`);}
    catch(error){await queryRows<any>("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",[id,context.userId]);throw error;}
