@@ -24,7 +24,7 @@ export async function sendMail(to: string | string[], subject: string, html: str
     console.warn(`[mail disabled] ${subject} -> ${recipients.join(", ")}`);
     return { id: "dev-mail-disabled" };
   }
-  const configuredFrom = (process.env.RESEND_FROM || process.env.RESEND_FROM_EMAIL || "no-reply@novaworks.rw").trim();
+  const configuredFrom = (process.env.RESEND_FROM || process.env.RESEND_FROM_EMAIL || "no-reply@novaworks.rw").trim().replace(/^"([^"]*)"$/, "$1").replace(/^'([^']*)'$/, "$1").trim();
   const from = configuredFrom.includes("<") ? configuredFrom : `${process.env.RESEND_FROM_NAME || "NOVAWORKS"} <${configuredFrom}>`;
   if (!/<html[\s>]/i.test(html)) html = brandedEmail(subject, html);
   const replyTo = options.replyTo || process.env.RESEND_REPLY_TO || "info@novaworks.rw";
