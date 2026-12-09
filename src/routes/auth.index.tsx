@@ -1,3 +1,4 @@
+import { completeTemporaryPassword } from "@/lib/it-temporary-password.functions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -63,13 +64,14 @@ function AuthPage() {
     return () => window.clearTimeout(timeout);
   }, [typedText, phraseIndex, deleting]);
 
+  const [recoveryToken,setRecoveryToken]=useState("");
   useEffect(() => {
     lastActivity.current = Date.now();
     const resetIdle = () => { lastActivity.current = Date.now(); setIdleSeconds(15); };
     const events = ["pointerdown", "keydown", "touchstart", "input", "focusin", "scroll"] as const;
     events.forEach(event => window.addEventListener(event, resetIdle, { passive: true }));
     const interval = window.setInterval(() => {
-      if (authBusy || document.visibilityState === "hidden") {
+      if (authBusy || recoveryToken || document.visibilityState === "hidden") {
         lastActivity.current = Date.now();
         setIdleSeconds(15);
         return;
@@ -85,7 +87,7 @@ function AuthPage() {
       events.forEach(event => window.removeEventListener(event, resetIdle));
       window.clearInterval(interval);
     };
-  }, [authBusy, navigate]);
+  }, [authBusy, navigate, recoveryToken]);
 
   useEffect(() => {
     let active = true;
@@ -124,6 +126,14 @@ function AuthPage() {
     } catch {}
   }, []);
   const [siPassword, setSiPassword] = useState("");
+  const [newPassword,setNewPassword]=useState("");
+  const [confirmPassword,setConfirmPassword]=useState("");
+  const finishRecovery=async(e:React.FormEvent)=>{
+    e.preventDefault();setError(null);setSubmitting(true);
+    try {await completeTemporaryPassword({data:{token:recoveryToken,password:newPassword,confirm_password:confirmPassword}});setRecoveryToken("");setNewPassword("");setConfirmPassword("");setSiPassword("");setError("Password changed successfully. Sign in with your new password.");}
+    catch(e:any){setError(e.message||"Password change failed");}
+    finally{setSubmitting(false);}
+  };
 
   // Sign-up fields
   const [suName, setSuName] = useState("");
@@ -148,6 +158,7 @@ function AuthPage() {
       const r = await fetch("/api/auth/login", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...parsed.data, remember}) });
       const data = await r.json();
       if (!r.ok) { if (data.error === "EMAIL_NOT_VERIFIED") { await fetch("/api/auth/otp", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:parsed.data.email})}); setVerifyEmail(parsed.data.email); return; } throw new Error(data.error || "Sign in failed"); }
+      if(data.recovery_token){localStorage.removeItem("novaworks_session");setRecoveryToken(data.recovery_token);setSiPassword("");return;}
       localStorage.setItem("novaworks_session", data.token);
       window.location.href = "/auth/welcome";
     } catch (err:any) { setError(err.message || "Sign in failed"); } finally { setSubmitting(false); }
@@ -175,7 +186,7 @@ function AuthPage() {
       <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS / Account access</span><h1 className="font-display text-4xl leading-tight">{mode==="signin"?"Welcome back":"Create your account"}</h1>
       <p className="mt-2 text-sm text-white/85">{mode==="signin"?"Sign in to manage your properties, bookings and saved listings.":"Join NOVAWORKS to save listings, schedule visits, and manage your property journey."}</p>
       {error&&<div role="alert" className="mt-5 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-sm text-rose-100">{error}</div>}
-      {mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
+      {recoveryToken?<form onSubmit={finishRecovery} className="mt-7 space-y-4"><h2 className="text-xl text-gold">Create your new password</h2><p>Your temporary password has been used. Create and confirm your permanent password.</p><Field label="New password"><input className="w-full rounded p-3 text-black bg-white" type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><PasswordStrength password={newPassword} email={siEmail}/></Field><Field label="Confirm new password"><input className="w-full rounded p-3 text-black bg-white" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/></Field><button disabled={submitting||newPassword!==confirmPassword||!isStrongPassword(newPassword,"",siEmail)} className="w-full bg-gold text-black rounded p-3 disabled:opacity-50">Save new password</button></form>:mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
         <Field label="Email address"><InputWithIcon icon={<Mail className="h-4 w-4"/>}><input type="email" required autoComplete="email" value={siEmail} onChange={e=>setSiEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/></InputWithIcon></Field>
         <Field label="Password" right={<Link to="/auth/password-reset" className="text-xs font-medium text-gold hover:underline">Forgot password?</Link>}><InputWithIcon icon={<Lock className="h-4 w-4"/>}><input type={showPassword?"text":"password"} required autoComplete="current-password" value={siPassword} onChange={e=>setSiPassword(e.target.value)} placeholder="Enter your password" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} onClick={()=>setShowPassword(v=>!v)} className="text-white/50 hover:text-white">{showPassword?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button></InputWithIcon></Field>
         <label className="flex items-center gap-2 text-sm text-white/70"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} className="accent-[color:var(--color-gold)]"/>Remember me for 30 days</label>
