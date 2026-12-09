@@ -24,7 +24,7 @@ export const requestSaveVerification=createServerFn({method:"POST"}).middleware(
    const {makeOtp}=await import("./security.server");
    const {uuid}=await import("./db-utils.server");
    const {sendMail}=await import("./mailer.server");
-   const [user]:any=await queryRows<any>(`SELECT email FROM users WHERE id=? AND active=1`,[context.userId]);
+   const [user]:any=await queryRows<any>(`SELECT email FROM users WHERE id=? AND active=1 AND email_verified_at IS NOT NULL`,[context.userId]);
    if(!user?.email)throw new Error("Verified account email is required");
    const id=uuid(),code=makeOtp(),digest=await payloadHash(data.action,data.payload);
    await withTransaction(async conn=>{
@@ -35,7 +35,7 @@ export const requestSaveVerification=createServerFn({method:"POST"}).middleware(
      if(wait>0)throw new Error(`Please wait ${wait} seconds before requesting another code`);
      await conn.execute("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP() WHERE user_id=? AND action_key=? AND consumed_at IS NULL",[context.userId,data.action]);
      await conn.execute(`INSERT INTO save_verification_challenges(id,user_id,action_key,payload_hash,otp_hash,created_at,expires_at)
-       VALUES(?,?,?,?,?,UTC_TIMESTAMP(),DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE))`,[id,context.userId,data.action,digest,await hmac(id+":"+code)]);
+       VALUES(?,?,?,?,?,UTC_TIMESTAMP(),DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE))`,[id,context.userId,data.action,digest,await hmac(id+":"+grantKey+":"+code)]);
    });
    try{await sendMail(user.email,"NOVAWORKS — confirm changes",`<p>Your one-time verification code is <strong>${code}</strong>.</p><p>It expires in 5 minutes. Only enter it for a change you initiated.</p>`);}
    catch(error){await queryRows<any>("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",[id,context.userId]);throw error;}
@@ -43,7 +43,7 @@ export const requestSaveVerification=createServerFn({method:"POST"}).middleware(
  });
 export async function consumeSaveVerification(conn:PoolConnection,userId:string,action:string,payload:any,challengeId:string,code:string,sessionToken:string){
  if(!sessionToken)throw new Error("Unauthorized");
- const [sessions]:any=await conn.execute("SELECT s.expires_at, EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=s.user_id AND r.role=\'it\') AS is_it FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP() AND u.active=1",[sessionToken,userId]);
+ const [sessions]:any=await conn.execute("SELECT s.expires_at, EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=s.user_id AND r.role=\'it\') AS is_it FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP() AND u.active=1 AND COALESCE(u.must_change_password,0)=0",[sessionToken,userId]);
  if(!sessions.length)throw new Error("Unauthorized");
  if(Number(sessions[0].is_it)===1)return;
  const sessionHash=await hash(sessionToken);
@@ -55,12 +55,10 @@ export async function consumeSaveVerification(conn:PoolConnection,userId:string,
  const r=found[0];
  if(!r||r.consumed_at||!r.valid_now||r.attempts>=5||r.payload_hash!==await payloadHash(action,payload))
    throw new Error("Verification expired or changes differ. Request a new code.");
- const expected=Buffer.from(r.otp_hash,"hex"),provided=Buffer.from(await hmac(r.id+":"+code),"hex");
+ const expected=Buffer.from(r.otp_hash,"hex"),provided=Buffer.from(await hmac(r.id+":"+sessionHash+":"+code),"hex");
  if(expected.length!==provided.length||!(await import("node:crypto")).timingSafeEqual(expected,provided)){
-   // No business mutation may precede this check. Persist the counter before rejecting.
-   await conn.execute("UPDATE save_verification_challenges SET attempts=attempts+1 WHERE id=?",[r.id]);
-   await conn.commit();
-   throw new Error("Incorrect verification code");
+   const {SaveOtpMismatch}=await import("./mysql.server");
+   throw new SaveOtpMismatch(r.id,userId);
  }
  await conn.execute("UPDATE save_verification_challenges SET consumed_at=UTC_TIMESTAMP(),otp_hash=REPEAT('0',64) WHERE id=? AND consumed_at IS NULL",[r.id]);
  await conn.execute("INSERT INTO save_verification_grants(user_id,session_hash,expires_at) VALUES(?,?,?) ON DUPLICATE KEY UPDATE expires_at=VALUES(expires_at)",[userId,sessionHash,sessions[0].expires_at]);
