@@ -8,6 +8,7 @@ import { shellForStaff } from "@/components/dashboard/nav-config";
 import { useAuth } from "@/lib/use-auth";
 import { listAllUsers, updateUserProfile, updateUserRoles, deleteUser } from "@/lib/staff.functions";
 import { MediaInput } from "@/components/dashboard/MediaInput";
+import { issueTemporaryPassword } from "@/lib/it-temporary-password.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/it/users")({
@@ -73,8 +74,18 @@ function UsersPage() {
     } catch (e: any) { toast.error(e.message ?? "Failed"); }
   };
 
-  const reset = (u: any) => {
-    toast.info(`Ask ${u.email} to open /auth/password-reset and verify their email. IT will be notified after submission.`);
+  const issue = useServerFn(issueTemporaryPassword);
+  const [resetUser,setResetUser]=useState<any>(null);
+  const [resetReason,setResetReason]=useState("");
+  const [itPassword,setItPassword]=useState("");
+  const [resetBusy,setResetBusy]=useState(false);
+  const reset = (u:any) => {setResetUser(u);setResetReason("");setItPassword("");};
+  const submitReset=async()=>{
+    if(!resetUser||resetBusy)return;
+    setResetBusy(true);
+    try {await issue({data:{user_id:resetUser.id,reason:resetReason,current_password:itPassword}});toast.success("Temporary password email accepted by provider");setResetUser(null);}
+    catch(e:any){toast.error(e.message||"Reset failed");}
+    finally{setItPassword("");setResetBusy(false);}
   };
 
   const remove = async (u: any) => {
@@ -94,6 +105,7 @@ function UsersPage() {
       role={shell.role}
       nav={shell.nav}
     >
+      {resetUser && <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"><div className="w-full max-w-md rounded-xl bg-noir-deep text-white p-6 space-y-4"><h2 className="font-display text-2xl text-gold">Assisted password reset</h2><p>{resetUser.email}</p><p>Send a single-use temporary password valid for 30 minutes and revoke existing sessions.</p><textarea className="w-full rounded border p-2 text-black bg-white" placeholder="Reason" value={resetReason} onChange={e=>setResetReason(e.target.value)}/><input className="w-full rounded border p-2 text-black bg-white" type="password" autoComplete="current-password" placeholder="Your IT password" value={itPassword} onChange={e=>setItPassword(e.target.value)}/><button disabled={resetBusy||resetReason.trim().length<5||!itPassword} onClick={submitReset} className="bg-gold text-black rounded p-3 disabled:opacity-50">Reset and send email</button><button disabled={resetBusy} onClick={()=>{setResetUser(null);setItPassword("");}} className="ml-3 underline">Cancel</button></div></div>}
       <Panel title={`All Users (${filtered.length} / ${users.length})`}>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <input
@@ -139,7 +151,7 @@ function UsersPage() {
                   <td className="text-right space-x-2">
                     <button onClick={() => setEditing({ ...u, roles: [...u.roles] })} className="text-xs underline">Edit</button>
                     <button onClick={() => toggleActive(u)} className="text-xs underline"><Power className="inline h-3 w-3" /> {u.active === false ? "Enable" : "Disable"}</button>
-                    <button onClick={() => reset(u)} className="text-xs underline"><KeyRound className="inline h-3 w-3" /> Reset</button>
+                    {isIT && u.id!==user?.id && <button onClick={() => reset(u)} className="text-xs underline"><KeyRound className="inline h-3 w-3" /> Reset</button>}
                     {u.id !== user?.id && (
                       <button onClick={() => remove(u)} className="text-xs underline text-rose-600 hover:text-rose-700"><Trash2 className="inline h-3 w-3" /> Delete</button>
                     )}
