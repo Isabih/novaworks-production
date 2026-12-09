@@ -65,13 +65,16 @@ function AuthPage() {
   }, [typedText, phraseIndex, deleting]);
 
   const [recoveryToken,setRecoveryToken]=useState("");
+  const [recoveryName,setRecoveryName]=useState("");
+  const [recoveryEmail,setRecoveryEmail]=useState("");
+  const [success,setSuccess]=useState("");
   useEffect(() => {
     lastActivity.current = Date.now();
     const resetIdle = () => { lastActivity.current = Date.now(); setIdleSeconds(15); };
     const events = ["pointerdown", "keydown", "touchstart", "input", "focusin", "scroll"] as const;
     events.forEach(event => window.addEventListener(event, resetIdle, { passive: true }));
     const interval = window.setInterval(() => {
-      if (authBusy || recoveryToken || document.visibilityState === "hidden") {
+      if (authBusy || recoveryToken || success || document.visibilityState === "hidden") {
         lastActivity.current = Date.now();
         setIdleSeconds(15);
         return;
@@ -87,7 +90,7 @@ function AuthPage() {
       events.forEach(event => window.removeEventListener(event, resetIdle));
       window.clearInterval(interval);
     };
-  }, [authBusy, navigate, recoveryToken]);
+  }, [authBusy, navigate, recoveryToken, success]);
 
   useEffect(() => {
     let active = true;
@@ -130,7 +133,7 @@ function AuthPage() {
   const [confirmPassword,setConfirmPassword]=useState("");
   const finishRecovery=async(e:React.FormEvent)=>{
     e.preventDefault();setError(null);setSubmitting(true);
-    try {await completeTemporaryPassword({data:{token:recoveryToken,password:newPassword,confirm_password:confirmPassword}});setRecoveryToken("");setNewPassword("");setConfirmPassword("");setSiPassword("");setError("Password changed successfully. Sign in with your new password.");}
+    try {await completeTemporaryPassword({data:{token:recoveryToken,password:newPassword,confirm_password:confirmPassword}});setRecoveryToken("");setNewPassword("");setConfirmPassword("");setSiPassword("");setMode("signin");setSuccess("Password changed successfully. Sign in with your new password.");}
     catch(e:any){setError(e.message||"Password change failed");}
     finally{setSubmitting(false);}
   };
@@ -142,15 +145,15 @@ function AuthPage() {
   const [suPassword, setSuPassword] = useState("");
 
   useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && user && !recoveryToken && !submitting && !success) {
       // Don't pre-compute destination here — roles may not be loaded yet,
       // which would default buyer. /auth/welcome waits for roles and routes correctly.
       navigate({ to: "/auth/welcome", search: {} });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, recoveryToken, submitting, success]);
 
   const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault(); setError(null);
+    e.preventDefault(); setError(null); setSuccess("");
     const parsed = signInSchema.safeParse({ email: siEmail, password: siPassword });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Invalid input");
     setSubmitting(true);
@@ -158,7 +161,8 @@ function AuthPage() {
       const r = await fetch("/api/auth/login", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...parsed.data, remember}) });
       const data = await r.json();
       if (!r.ok) { if (data.error === "EMAIL_NOT_VERIFIED") { await fetch("/api/auth/otp", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:parsed.data.email})}); setVerifyEmail(parsed.data.email); return; } throw new Error(data.error || "Sign in failed"); }
-      if(data.recovery_token){localStorage.removeItem("novaworks_session");setRecoveryToken(data.recovery_token);setSiPassword("");return;}
+      if(data.recovery_token){localStorage.removeItem("novaworks_session");setRecoveryName(data.recovery_name || "");setRecoveryEmail(data.recovery_email || parsed.data.email);setRecoveryToken(data.recovery_token);setSiPassword("");return;}
+      if(typeof data.token !== "string" || !data.token) throw new Error("Invalid sign-in response");
       localStorage.setItem("novaworks_session", data.token);
       window.location.href = "/auth/welcome";
     } catch (err:any) { setError(err.message || "Sign in failed"); } finally { setSubmitting(false); }
@@ -185,8 +189,9 @@ function AuthPage() {
     <div className="nw-auth-luxe-card w-full max-w-[480px] rounded-3xl p-7 sm:p-9 text-white ring-1 ring-white/10 shadow-[0_28px_90px_-30px_rgba(0,0,0,.75)] transition-shadow duration-500 hover:shadow-[0_32px_100px_-25px_rgba(0,0,0,.8)]">
       <div className="mb-5 h-0.5 w-20 rounded-full bg-gradient-to-r from-gold via-gold-soft to-transparent"/><span className="mb-4 inline-flex rounded-full border border-gold/50 bg-black/35 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-gold">NOVAWORKS / Account access</span><h1 className="font-display text-4xl leading-tight">{mode==="signin"?"Welcome back":"Create your account"}</h1>
       <p className="mt-2 text-sm text-white/85">{mode==="signin"?"Sign in to manage your properties, bookings and saved listings.":"Join NOVAWORKS to save listings, schedule visits, and manage your property journey."}</p>
+      {success&&<div role="status" className="mt-5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-3 text-sm text-emerald-100">{success}</div>}
       {error&&<div role="alert" className="mt-5 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-sm text-rose-100">{error}</div>}
-      {recoveryToken?<form onSubmit={finishRecovery} className="mt-7 space-y-4"><h2 className="text-xl text-gold">Create your new password</h2><p>Your temporary password has been used. Create and confirm your permanent password.</p><Field label="New password"><input className="w-full rounded p-3 text-black bg-white" type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><PasswordStrength password={newPassword} email={siEmail}/></Field><Field label="Confirm new password"><input className="w-full rounded p-3 text-black bg-white" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/></Field><button disabled={submitting||newPassword!==confirmPassword||!isStrongPassword(newPassword,"",siEmail)} className="w-full bg-gold text-black rounded p-3 disabled:opacity-50">Save new password</button></form>:mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
+      {recoveryToken?<form onSubmit={finishRecovery} className="mt-7 space-y-4"><h2 className="text-xl text-gold">Create your new password</h2><p>Your temporary password has been used. Create and confirm your permanent password.</p><Field label="New password"><input className="w-full rounded p-3 text-black bg-white" type="password" autoComplete="new-password" maxLength={128} value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><PasswordStrength password={newPassword} fullName={recoveryName} email={recoveryEmail}/></Field><Field label="Confirm new password"><input className="w-full rounded p-3 text-black bg-white" type="password" autoComplete="new-password" maxLength={128} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/></Field><button disabled={submitting||newPassword!==confirmPassword||!isStrongPassword(newPassword,recoveryName,recoveryEmail)} className="w-full bg-gold text-black rounded p-3 disabled:opacity-50">Save new password</button></form>:mode==="signin"?<form onSubmit={handleSignIn} className="mt-7 space-y-4">
         <Field label="Email address"><InputWithIcon icon={<Mail className="h-4 w-4"/>}><input type="email" required autoComplete="email" value={siEmail} onChange={e=>setSiEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/></InputWithIcon></Field>
         <Field label="Password" right={<Link to="/auth/password-reset" className="text-xs font-medium text-gold hover:underline">Forgot password?</Link>}><InputWithIcon icon={<Lock className="h-4 w-4"/>}><input type={showPassword?"text":"password"} required autoComplete="current-password" value={siPassword} onChange={e=>setSiPassword(e.target.value)} placeholder="Enter your password" className="w-full bg-transparent outline-none text-sm text-white placeholder:text-white/60"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} onClick={()=>setShowPassword(v=>!v)} className="text-white/50 hover:text-white">{showPassword?<EyeOff className="h-4 w-4"/>:<Eye className="h-4 w-4"/>}</button></InputWithIcon></Field>
         <label className="flex items-center gap-2 text-sm text-white/70"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} className="accent-[color:var(--color-gold)]"/>Remember me for 30 days</label>
@@ -199,7 +204,7 @@ function AuthPage() {
         <button disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-soft to-gold px-5 py-3.5 text-sm font-semibold uppercase tracking-[.12em] text-noir-deep disabled:opacity-60">{submitting?"Creating account…":<>Create account <ArrowRight className="h-4 w-4"/></>}</button>
         <p className="text-xs text-white/50">By creating an account you agree to our terms and privacy policy. A six-digit code will be emailed to verify your address.</p>
       </form>}
-      <p className="mt-6 text-center text-sm text-white/60">{mode==="signin"?<>Don't have an account? <button type="button" onClick={()=>{setError(null);setMode("signup")}} className="font-medium text-gold hover:underline">Create account</button></>:<>Already have an account? <button type="button" onClick={()=>{setError(null);setMode("signin")}} className="font-medium text-gold hover:underline">Sign in</button></>}</p>
+      {!recoveryToken&&<p className="mt-6 text-center text-sm text-white/60">{mode==="signin"?<>Don't have an account? <button type="button" onClick={()=>{setError(null);setMode("signup")}} className="font-medium text-gold hover:underline">Create account</button></>:<>Already have an account? <button type="button" onClick={()=>{setError(null);setMode("signin")}} className="font-medium text-gold hover:underline">Sign in</button></>}</p>}
     </div>
   );
   return (
@@ -222,7 +227,7 @@ function AuthPage() {
         </div>
         <div className="nw-auth-form-side flex items-center justify-center">{formCard}</div>
       </main>
-      {idleSeconds <= 5 && !authBusy && <div role="status" aria-live="polite" className="fixed bottom-5 left-1/2 z-50 w-[min(90vw,340px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-gold/40 bg-[#101923]/90 p-4 text-center text-white shadow-2xl backdrop-blur-xl">
+      {idleSeconds <= 5 && !authBusy && !recoveryToken && !success && <div role="status" aria-live="polite" className="fixed bottom-5 left-1/2 z-50 w-[min(90vw,340px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-gold/40 bg-[#101923]/90 p-4 text-center text-white shadow-2xl backdrop-blur-xl">
         <div className="text-xs uppercase tracking-[.16em] text-gold">Returning home in</div>
         <div key={idleSeconds} className="my-1 font-display text-4xl font-semibold tabular-nums motion-safe:animate-pulse">{idleSeconds}</div>
         <div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-gold transition-all duration-300" style={{width: idleSeconds * 20 + "%"}}/></div>
