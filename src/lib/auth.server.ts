@@ -18,7 +18,7 @@ export async function getSessionUser(token?: string | null) {
   const rows = await queryRows<(RowDataPacket & any)[]>(`
     SELECT u.id,u.email,u.business_email,u.secondary_email,u.full_name,u.phone,u.avatar_url,u.active,u.must_change_password,u.email_verified_at,s.expires_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
-    WHERE s.token=? AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP() AND u.active=1 LIMIT 1`, [token]);
+    WHERE s.token=? AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP() AND u.active=1 AND COALESCE(u.must_change_password,0)=0 LIMIT 1`, [token]);
   const user = rows[0];
   if (!user) return null;
   await queryRows<any>(`UPDATE auth_sessions SET last_seen_at=UTC_TIMESTAMP() WHERE token=?`, [token]);
