@@ -165,7 +165,7 @@ function HomePage() {
 
   return (
     <div>
-      <GuidedTour open={tourOpen} onClose={()=>setTourOpen(false)}/>
+      <GuidedTour open={tourOpen} onClose={()=>setTourOpen(false)} images={[...featured.map(p=>p.image),...HERO_SLIDES.map(s=>s.image)].filter(Boolean)}/>
       {/* HERO — cinematic slideshow with Ken Burns */}
       <section className="relative h-screen min-h-[700px] max-h-[1100px] overflow-hidden bg-noir-deep">
         {!activeHeroVideo && <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-[#30271d] via-[#141313] to-black" />}
