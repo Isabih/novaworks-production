@@ -17,6 +17,7 @@ export const issueTemporaryPassword = createServerFn({method:"POST"}).middleware
  const recipients=itRecipients();
  const temporary="Nova!"+makeToken(16)+"A9";
  let email="";
+ let stage="authorization";
  try {
  await withTransaction(async conn=>{
  const [actors]:any=await conn.execute("SELECT password_hash FROM users WHERE id=? AND active=1",[context.userId]);
@@ -24,16 +25,24 @@ export const issueTemporaryPassword = createServerFn({method:"POST"}).middleware
  const [targets]:any=await conn.execute("SELECT id,email FROM users WHERE id=? AND active=1 AND email_verified_at IS NOT NULL FOR UPDATE",[data.user_id]);
  if(!targets[0]) throw new Error("Active user with verified email required");
  email=targets[0].email;
+ stage="credential database write";
  await conn.execute("INSERT INTO it_temporary_passwords(user_id,credential_hash,expires_at,issued_by) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),?) ON DUPLICATE KEY UPDATE credential_hash=VALUES(credential_hash),expires_at=VALUES(expires_at),issued_by=VALUES(issued_by),created_at=UTC_TIMESTAMP(),consumed_at=NULL,completion_hash=NULL,completion_expires_at=NULL",[data.user_id,hashPassword(temporary),context.userId]);
+ stage="account update";
  await conn.execute("UPDATE users SET password_hash=?,must_change_password=1 WHERE id=?",[hashPassword(makeToken(32)),data.user_id]);
+ stage="session revocation";
  await conn.execute("UPDATE auth_sessions SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND revoked_at IS NULL",[data.user_id]);
+ stage="audit write";
  await conn.execute("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,new_values) VALUES(?,'IT_TEMP_PASSWORD_ISSUED','password_security',?,?)",[context.userId,data.user_id,JSON.stringify({reason})]);
+ stage="email delivery";
  const result=await sendMail(email,"NOVAWORKS temporary password",`<p>Your IT administrator has reset your password.</p><p>Temporary password: <b>${temporary}</b></p><p>Sign in at <a href="https://novaworks.rw/auth">NOVAWORKS</a> within 30 minutes and create a new password. This credential can be used only once.</p>`);
  if(!result?.id||result.id==="dev-mail-disabled") throw new Error("Email delivery failed");
+ stage="transaction commit";
  });
  } catch(e) {
+ const code=(e as {code?:string})?.code;
+ console.error("[IT temporary reset failed]",{stage,code:typeof code==="string"&&/^[A-Z0-9_]+$/.test(code)?code:"unknown"});
  if(email) { try { await sendMail(recipients,"NOVAWORKS assisted reset failed","<p>An assisted reset could not be completed. Check the IT dashboard and retry if necessary.</p>"); } catch {} }
- throw new Error(email?"Reset could not be completed; verify email delivery before retrying.":(e instanceof Error?e.message:"Reset failed"));
+ throw new Error(email?`Reset failed at ${stage}. Contact IT or check server logs before retrying.`:(e instanceof Error?e.message:"Reset failed"));
  }
  return {ok:true};
 });
