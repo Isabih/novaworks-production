@@ -25,4 +25,7 @@ export async function getDb(): Promise<Pool> {
 }
 
 export async function queryRows<T extends RowDataPacket[]>(sql:string, params:unknown[]=[]):Promise<T>{ const started=Date.now(); try { const db=await getDb(); const [rows]=await db.execute<T>(sql,params as any[]); return rows; } finally { const elapsed=Date.now()-started; const threshold=Number(process.env.DB_SLOW_QUERY_MS||500); if(threshold>0&&elapsed>=threshold) console.warn("[mysql-slow]",{elapsed_ms:elapsed,operation:sql.trim().split(/\s+/)[0]}); } }
-export async function withTransaction<T>(fn:(conn:PoolConnection)=>Promise<T>):Promise<T>{ const db=await getDb(); const conn=await db.getConnection(); try{await conn.beginTransaction();const result=await fn(conn);await conn.commit();return result}catch(error){await conn.rollback();throw error}finally{conn.release()} }
+export class SaveOtpMismatch extends Error {
+  constructor(public challengeId:string, public userId:string) { super("Incorrect verification code"); }
+}
+export async function withTransaction<T>(fn:(conn:PoolConnection)=>Promise<T>):Promise<T>{ const db=await getDb(); const conn=await db.getConnection(); try{await conn.beginTransaction();const result=await fn(conn);await conn.commit();return result}catch(error){await conn.rollback();if(error instanceof SaveOtpMismatch){await conn.execute("UPDATE save_verification_challenges SET attempts=attempts+1 WHERE id=? AND user_id=? AND consumed_at IS NULL AND expires_at>UTC_TIMESTAMP() AND attempts<5",[error.challengeId,error.userId]);}throw error}finally{conn.release()} }
