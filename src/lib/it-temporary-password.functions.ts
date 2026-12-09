@@ -50,15 +50,16 @@ export const issueTemporaryPassword = createServerFn({method:"POST"}).middleware
 export const completeTemporaryPassword = createServerFn({method:"POST"})
 .validator((d:{token:string;password:string;confirm_password:string})=>d)
 .handler(async({data})=>{
- if(!/^[a-f0-9]{64}$/.test(data.token||"")||data.password!==data.confirm_password||typeof data.password!=="string"||data.password.length>256) throw new Error("Invalid recovery session or passwords do not match");
+ if(!/^[a-f0-9]{64}$/.test(data.token||"")||data.password!==data.confirm_password||typeof data.password!=="string"||data.password.length>128) throw new Error("Invalid recovery session or passwords do not match");
  await withTransaction(async conn=>{
  const [found]:any=await conn.execute("SELECT user_id FROM it_temporary_passwords WHERE completion_hash=? AND completion_expires_at>UTC_TIMESTAMP()",[digest(data.token)]);
  if(!found[0]) throw new Error("Recovery session expired; contact IT");
  const id=found[0].user_id;
  const [users]:any=await conn.execute("SELECT full_name,email,active,must_change_password FROM users WHERE id=? FOR UPDATE",[id]);
- const [tokens]:any=await conn.execute("SELECT user_id FROM it_temporary_passwords WHERE user_id=? AND completion_hash=? AND completion_expires_at>UTC_TIMESTAMP() AND consumed_at IS NOT NULL FOR UPDATE",[id,digest(data.token)]);
+ const [tokens]:any=await conn.execute("SELECT user_id,credential_hash FROM it_temporary_passwords WHERE user_id=? AND completion_hash=? AND completion_expires_at>UTC_TIMESTAMP() AND consumed_at IS NOT NULL FOR UPDATE",[id,digest(data.token)]);
  const u=users[0];
  if(!tokens[0]||!u?.active||!u.must_change_password) throw new Error("Recovery session expired; contact IT");
+ if(verifyPassword(data.password,tokens[0].credential_hash)) throw new Error("Choose a password different from the temporary password");
  if(!validateStrongPassword(data.password,u.full_name,u.email)) throw new Error("Password does not meet security requirements");
  await conn.execute("UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?",[hashPassword(data.password),id]);
  await conn.execute("DELETE FROM it_temporary_passwords WHERE user_id=?",[id]);
